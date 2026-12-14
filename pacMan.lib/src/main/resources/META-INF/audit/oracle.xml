@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The audit-log SQL of the account, Oracle dialect.
+    The MERGE has the form every audit statement has in esquire-audit's file of the same name; its ON clause
+    must stay in step with the db.seed dedup overlay.
+    The keep reads both files as one set.
+-->
+<audit-log-sql>
+
+    <statement key="account"><![CDATA[
+ MERGE INTO esq_account_log d
+ USING (SELECT TO_NUMBER(:entityId) AS pk, :changeNo AS change_no FROM dual) s
+ ON (d.accl_pk = s.pk AND d.accl_change_no = s.change_no)
+ WHEN NOT MATCHED THEN INSERT
+   (accl_action, accl_pk, accl_et_pk, accl_id, accl_balance, accl_ccy, accl_status, accl_usr_pk,
+    accl_desc, accl_funded_dt, accl_neg_allowed_flg,
+    accl_change_no, accl_crl_id, accl_req_id, accl_uid, accl_action_ts)
+ VALUES
+   (:action, TO_NUMBER(:entityId), :kind, :name, :balance, :ccy, :status, TO_NUMBER(:parentId),
+    :desc, TO_DATE(NULLIF(:fundedDate,''),'YYYY-MM-DD'), :negativeAllowed,
+    :changeNo, :crl, :req, :uid, :actionTs)
+    ]]></statement>
+
+</audit-log-sql>

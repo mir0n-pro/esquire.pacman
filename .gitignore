@@ -1,0 +1,14 @@
+# Maven build output
+target/
+.flattened-pom.xml
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Local-only notes -- never commit
+*.private.md
+
+# Runtime
+*.log

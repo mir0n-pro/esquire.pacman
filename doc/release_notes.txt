@@ -1,0 +1,12 @@
+Esquire pacMan 2.0
+Esquire pacMan -- pacMan.lib
+
+v2.0.5-2612.1401  v2.0.5 -- pacMan.lib: the account domain in its own repository
+    :Feature:     the library the Esquire services load: the account, its kinds, its permission, and its operations
+    :Feature:     one class answers for the domain (PacBiz)
+    :Feature:     the queries of the account and its audit statement, for Postgres and Oracle
+    :Feature:     the account services write their own audit through PacKeepDirector
+    :Config:      the library's jar is esquire-pacman-lib (was esquire-pacMan-lib)
+    :Refactoring: moved from esquire.services, which builds it from the sibling folder pacman
+    :Doc:         README.md
+    Components:   pacMan.lib
