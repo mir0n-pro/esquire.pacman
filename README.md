@@ -75,6 +75,8 @@ This builds one jar: `pro.mir0n.esquire:esquire-pacman-lib:2.0.5`.
 
 **[release_notes.txt](doc/release_notes.txt)**: the release notes, newest first.
 
+**[report_v2.0.5.md](doc/reports/report_v2.0.5.md)**: the report of this release.
+
 ---
 
 ## Documentation
