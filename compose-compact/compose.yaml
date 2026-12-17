@@ -54,7 +54,7 @@ services:
   activemq:
     container_name: esqc-activemq
     build:
-      context: ../activemq
+      context: ../../services2/activemq
       dockerfile: Dockerfile
     image: esquire-activemq:6.1.4
     ports:
@@ -90,7 +90,7 @@ services:
   keycloak:
     container_name: esqc-keycloak
     build:
-      context: ../keycloak
+      context: ../../services2/keycloak
       dockerfile: Dockerfile.keycloak
       args:
         # Docker runs AHEAD of k8s and the cloud on purpose. The Dockerfile's pin is 26.4.7, which is what
@@ -129,7 +129,7 @@ services:
       KC_HTTP_RELATIVE_PATH: /kc-auth
     volumes:
       - ./data/keycloak:/opt/keycloak/data
-      - ../keycloak/import/esquire.json:/opt/keycloak/data/import/realm.json
+      - ../../services2/keycloak/import/esquire.json:/opt/keycloak/data/import/realm.json
     healthcheck:
       # KC 26.4.7 management interface on :9000 returns 404 for /health/ready; TCP probe on :8080 sidesteps it.
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080' 2>/dev/null"]
@@ -143,7 +143,10 @@ services:
   mesnie:
     container_name: esqc-mesnie
     build:
-      context: ../mesnie
+      context: ../pacMan.lib
+      dockerfile: Dockerfile.domain
+      args:
+        BASE_IMAGE: esquire.mesnie:native
     image: esquire.mesnie
     ports:
       - "3003:3003"
@@ -385,7 +388,10 @@ services:
   gateward:
     container_name: esqc-gateward
     build:
-      context: ../gateWard
+      context: ../pacMan.lib
+      dockerfile: Dockerfile.domain
+      args:
+        BASE_IMAGE: esquire.gateward:native
     image: esquire.gateward
     ports:
       - "7070:7070"
@@ -602,7 +608,10 @@ services:
   aukeep:
     container_name: esqc-aukeep
     build:
-      context: ../auKeep
+      context: ../pacMan.lib
+      dockerfile: Dockerfile.domain
+      args:
+        BASE_IMAGE: esquire.aukeep:native
     image: esquire.aukeep
     ports:
       - "3007:3007"

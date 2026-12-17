@@ -21,12 +21,12 @@ rem Flags (must come AFTER the target):
 rem   --no-cache                           pass --no-cache to docker compose build
 rem
 rem How it builds:
-rem   - Each Java service is built from its OWN compose.yaml at services/<svc>/, which is where a service's
-rem     build settings live; this script then uses the omnibus compose.yaml to recreate the containers.
-rem   - backend and frontend are built from here, their contexts pointing outside services/compose/.
-rem   - The omnibus file can build the Java services too -- every build context in it names the directory it
-rem     builds from, so "docker compose build <svc>" works from here as well. Building from each service's own
-rem     file is what this script does because that file is the one a service owns.
+rem   - A native service (gateway, biztree, enyman, keysmith, kcmaster, aukeep) is built from services2 (the
+rem     sibling folder) as its native image, tagged :native; the domain goes on top of it here, from the
+rem     omnibus compose.yaml (pacMan.lib\Dockerfile.domain).
+rem   - A domain service (pacman, paacman, blinky-postern) is built from its OWN compose.yaml at pacman/<svc>/.
+rem   - backend and frontend are built from here, their contexts pointing at explorer2.
+rem   - The infra images (postgres, activemq, keycloak) are built from services2.
 
 set TARGET=%1
 if "%TARGET%"=="" set TARGET=all
@@ -82,14 +82,16 @@ if defined O11Y_FULL (
 if /i "%TARGET%"=="all"      goto target_all
 if /i "%TARGET%"=="backend"  goto target_backend
 if /i "%TARGET%"=="frontend" goto target_frontend
-if /i "%TARGET%"=="gateway"  ( set "DIR=gateway"&goto target_java )
-if /i "%TARGET%"=="biztree"  ( set "DIR=bizTree"&goto target_java )
-if /i "%TARGET%"=="enyman"   ( set "DIR=enyMan"&goto target_java )
+rem A native service is built in services2 (its image, tagged :native) and gets the domain on top here;
+rem a domain service is built here as it is.
+if /i "%TARGET%"=="gateway"  ( set "DIR=gateway"&set "SVC=gateway"&goto target_native )
+if /i "%TARGET%"=="biztree"  ( set "DIR=bizTree"&set "SVC=biztree"&goto target_native )
+if /i "%TARGET%"=="enyman"   ( set "DIR=enyMan"&set "SVC=enyman"&goto target_native )
+if /i "%TARGET%"=="keysmith" ( set "DIR=keySmith"&set "SVC=keysmith"&goto target_native )
+if /i "%TARGET%"=="kcmaster" ( set "DIR=kcMaster"&set "SVC=kcmaster"&goto target_native )
+if /i "%TARGET%"=="aukeep"   ( set "DIR=auKeep"&set "SVC=aukeep"&goto target_native )
 if /i "%TARGET%"=="pacman"   ( set "DIR=pacMan"&goto target_java )
 if /i "%TARGET%"=="paacman"  ( set "DIR=paacMan"&goto target_java )
-if /i "%TARGET%"=="keysmith" ( set "DIR=keySmith"&goto target_java )
-if /i "%TARGET%"=="kcmaster" ( set "DIR=kcMaster"&goto target_java )
-if /i "%TARGET%"=="aukeep"   ( set "DIR=auKeep"&goto target_java )
 if /i "%TARGET%"=="blinky-postern" ( set "DIR=blinkyPostern"&goto target_java )
 
 echo ERROR: unknown target "%TARGET%"
@@ -102,21 +104,21 @@ pushd ..
 call mvn -q -DskipTests clean package
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
-set "DIR=gateway"  & call :build_java
+set "DIR=gateway"  & set "SVC=gateway"  & call :build_native
 if errorlevel 1 exit /b 1
-set "DIR=bizTree"  & call :build_java
+set "DIR=bizTree"  & set "SVC=biztree"  & call :build_native
 if errorlevel 1 exit /b 1
-set "DIR=enyMan"   & call :build_java
+set "DIR=enyMan"   & set "SVC=enyman"   & call :build_native
+if errorlevel 1 exit /b 1
+set "DIR=keySmith" & set "SVC=keysmith" & call :build_native
+if errorlevel 1 exit /b 1
+set "DIR=kcMaster" & set "SVC=kcmaster" & call :build_native
+if errorlevel 1 exit /b 1
+set "DIR=auKeep"   & set "SVC=aukeep"   & call :build_native
 if errorlevel 1 exit /b 1
 set "DIR=pacMan"   & call :build_java
 if errorlevel 1 exit /b 1
 set "DIR=paacMan"  & call :build_java
-if errorlevel 1 exit /b 1
-set "DIR=keySmith" & call :build_java
-if errorlevel 1 exit /b 1
-set "DIR=kcMaster" & call :build_java
-if errorlevel 1 exit /b 1
-set "DIR=auKeep" & call :build_java
 if errorlevel 1 exit /b 1
 set "DIR=blinkyPostern" & call :build_java
 if errorlevel 1 exit /b 1
@@ -149,10 +151,34 @@ docker compose %O11Y% up -d --no-deps --force-recreate %TARGET%
 if errorlevel 1 ( echo bring-up failed & exit /b 1 )
 goto end
 
+:target_native
+echo [mvn] building %DIR% and pacMan.lib...
+pushd ..
+call mvn -q -DskipTests -pl ..\services2\%DIR%,pacMan.lib -am package
+if errorlevel 1 ( popd & echo mvn failed for %DIR% & exit /b 1 )
+popd
+call :build_native
+if errorlevel 1 exit /b 1
+docker compose %O11Y% up -d --no-deps --force-recreate %TARGET%
+if errorlevel 1 ( echo bring-up failed & exit /b 1 )
+goto end
+
+:build_native
+rem Subroutine: the native image from services2 (tagged :native), then the domain on top of it (compose.yaml:
+rem pacMan.lib\Dockerfile.domain puts the pacMan.lib jar in the folder the service reads at start).
+rem Caller sets DIR (camelCase, the services2 module) and SVC (the compose service).
+echo [docker] building %SVC%:native from services2/%DIR%/...
+docker build %NOCACHE% -t esquire.%SVC%:native ..\..\services2\%DIR%
+if errorlevel 1 ( echo docker build failed for %DIR% & exit /b 1 )
+echo [docker] building %SVC% with the domain...
+docker compose build %NOCACHE% %SVC%
+if errorlevel 1 ( echo docker build failed for %SVC% & exit /b 1 )
+exit /b 0
+
 :build_java
-rem Subroutine: docker-build a single Spring service from its OWN compose.yaml -- the file that service owns.
-rem Caller sets DIR (camelCase: gateway, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster, blinkyPostern).
-echo [docker] building %DIR% from services/%DIR%/...
+rem Subroutine: docker-build a single domain service from its OWN compose.yaml -- the file that service owns.
+rem Caller sets DIR (camelCase: pacMan, paacMan, blinkyPostern).
+echo [docker] building %DIR% from pacman/%DIR%/...
 pushd ..\%DIR%
 docker compose build %NOCACHE%
 if errorlevel 1 ( popd & echo docker build failed for %DIR% & exit /b 1 )

@@ -105,7 +105,7 @@ rem     container was removed from compose (docker uses the external host pg18);
 rem     is exclusively the k8s esquire-infra-postgres StatefulSet. Build it here so the image stays
 rem     available for k8s-up. Context = repo root (../..) so the Dockerfile can COPY db.seed2 + initdb. ===
 echo [docker] building infra image esquire-postgres:17-2.0 (db.seed2 schema)...
-docker build %NOCACHE% -f ..\postgres\Dockerfile -t esquire-postgres:17-2.0 ..\..
+docker build %NOCACHE% -f ..\..\services2\postgres\Dockerfile -t esquire-postgres:17-2.0 ..\..
 if errorlevel 1 ( echo postgres image build failed & exit /b 1 )
 rem STAMPED AND DELIVERED, like the broker below. Building :17 alone changes NOTHING: values\postgres.yaml
 rem carries a tag from an earlier stamp, so the chart keeps pulling that older image and the SEED BAKED INTO
@@ -135,7 +135,7 @@ rem     Stamped like the service images for the same reason they are: the chart'
 rem     kubelet digest cache, so after a rebuild the kubelet keeps serving the OLD 6.1.4 it already resolved.
 rem     A stale broker is silent -- the pod is Running, and only the missing scrape target gives it away. ===
 echo [docker] building infra image esquire-activemq (broker config + JMX exporter agent)...
-docker build %NOCACHE% -t esquire-activemq:6.1.4 ..\activemq
+docker build %NOCACHE% -t esquire-activemq:6.1.4 ..\..\services2\activemq
 if errorlevel 1 ( echo activemq image build failed & exit /b 1 )
 docker image inspect esquire-activemq:%BASE_TS% >nul 2>&1
 if errorlevel 1 ( set "TS=%BASE_TS%" ) else ( set "TS=%BASE_TS%%MM%" )
@@ -158,7 +158,7 @@ rem     compact tree hit exactly this and says so at its own keycloak build.
 rem     Same shape as postgres and activemq above: build at the chart's fixed tag, then stamp, because that
 rem     fixed tag hits the kubelet digest cache and the pod keeps the image it already resolved. ===
 echo [docker] building infra image esquire-keycloak (theme + realm import)...
-docker build %NOCACHE% -f ..\keycloak\Dockerfile.keycloak -t esquire-keycloak:26.4.7 ..\keycloak
+docker build %NOCACHE% -f ..\..\services2\keycloak\Dockerfile.keycloak -t esquire-keycloak:26.4.7 ..\..\services2\keycloak
 if errorlevel 1 ( echo keycloak image build failed & exit /b 1 )
 docker image inspect esquire-keycloak:%BASE_TS% >nul 2>&1
 if errorlevel 1 ( set "TS=%BASE_TS%" ) else ( set "TS=%BASE_TS%%MM%" )
@@ -240,18 +240,25 @@ rem   DIR = source directory name (camelCase: bizTree, keySmith, ...)
 rem When called from target_all, mvn already built all jars.
 rem When called directly (single-target), mvn the specific module first.
 set "IMG=%SVC%"
+rem A native service is built from services2 (its native image, tagged :native), then the domain goes on top
+rem (pacMan.lib\Dockerfile.domain); a domain service is built here as it is.
+set "NATIVE="
+for %%n in (gateway biztree enyman keysmith kcmaster aukeep) do if /i "%SVC%"=="%%n" set "NATIVE=1"
+set "MODS=%DIR%"
+if defined NATIVE set "MODS=..\services2\%DIR%,pacMan.lib"
 if /i "%TARGET%" neq "all" (
   echo [mvn] building %DIR%...
   pushd ..
-  call mvn -q -DskipTests -pl %DIR% -am package
+  call mvn -q -DskipTests -pl %MODS% -am package
   if errorlevel 1 ( popd & echo mvn failed for %DIR% & exit /b 1 )
   popd
 )
-echo [docker] building esquire.%IMG% from %DIR%/...
-pushd ..\%DIR%
-docker compose build %NOCACHE%
-if errorlevel 1 ( popd & echo docker build failed for %DIR% & exit /b 1 )
-popd
+if defined NATIVE (
+  call :build_native
+) else (
+  call :build_domain
+)
+if errorlevel 1 exit /b 1
 call :resolve_tag
 docker tag esquire.%IMG%:latest esquire.%IMG%:%TS%
 rem Patch yaml ALWAYS -- the yaml is the canonical record of "what should
@@ -299,6 +306,23 @@ rem Mirrors oke-rebuild.bat's same edit pattern. Pure source-of-truth update;
 rem the rollout itself happens via --reset-then-reuse-values --set image.tag below.
 echo [yaml] values\%1.yaml :  tag -^> %TS%
 powershell -nop -c "(Get-Content -Raw values\%1.yaml) -replace '(?m)^(\s*tag:\s*).*$', ('${1}\"' + '%TS%' + '\"') | Set-Content -NoNewline values\%1.yaml"
+exit /b 0
+
+:build_native
+echo [docker] building esquire.%IMG%:native from services2/%DIR%/...
+docker build %NOCACHE% -t esquire.%IMG%:native ..\..\services2\%DIR%
+if errorlevel 1 ( echo docker build failed for %DIR% & exit /b 1 )
+echo [docker] building esquire.%IMG% with the domain...
+docker build %NOCACHE% -f ..\pacMan.lib\Dockerfile.domain --build-arg BASE_IMAGE=esquire.%IMG%:native -t esquire.%IMG%:latest ..\pacMan.lib
+if errorlevel 1 ( echo docker build failed for %IMG% & exit /b 1 )
+exit /b 0
+
+:build_domain
+echo [docker] building esquire.%IMG% from %DIR%/...
+pushd ..\%DIR%
+docker compose build %NOCACHE%
+if errorlevel 1 ( popd & echo docker build failed for %DIR% & exit /b 1 )
+popd
 exit /b 0
 
 :end

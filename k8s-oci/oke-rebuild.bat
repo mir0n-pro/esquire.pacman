@@ -129,7 +129,10 @@ rem ---------------------------------------------------------------------------
 :target_spring
 echo --- [mvn] building %DIR%...
 pushd ..
-call mvn -q -DskipTests -pl %DIR% -am package
+call :is_native
+set "MODS=%DIR%"
+if defined NATIVE set "MODS=..\services2\%DIR%,pacMan.lib"
+call mvn -q -DskipTests -pl %MODS% -am package
 if errorlevel 1 ( popd & echo mvn failed for %DIR% & exit /b 1 )
 popd
 set "IMG=ghcr.io/mir0n-pro/esquire.%SVC%"
@@ -149,10 +152,22 @@ goto buildAndDeploy
 
 rem ---------------------------------------------------------------------------
 :buildAndDeploy
+rem A native service: its native image from services2 is pushed first (<stamp>-native), then the domain goes on
+rem top of it (pacMan.lib\Dockerfile.domain); a domain service and the backend are built as they are.
+call :is_native
+set "BUILDARG="
+if defined NATIVE (
+  echo --- [build] %IMG%:%STAMP%-native from services2/%DIR% ^(multi-arch amd64+arm64^)...
+  docker buildx build --platform linux/amd64,linux/arm64 -t %IMG%:%STAMP%-native --push -f "..\..\services2\%DIR%\Dockerfile" "..\..\services2\%DIR%"
+  if errorlevel 1 goto fail
+  set "DOCKERFILE=..\pacMan.lib\Dockerfile.domain"
+  set "CONTEXT=..\pacMan.lib"
+  set "BUILDARG=--build-arg BASE_IMAGE=%IMG%:%STAMP%-native"
+)
 echo --- [build] %IMG%:%STAMP% (multi-arch amd64+arm64)...
 docker buildx build --platform linux/amd64,linux/arm64 ^
   -t %IMG%:%STAMP% ^
-  --push ^
+  --push %BUILDARG% ^
   -f "%DOCKERFILE%" ^
   "%CONTEXT%"
 if errorlevel 1 goto fail
@@ -188,6 +203,11 @@ echo ============================================================
 echo  done.   esquire-%SVC%   stamp = %STAMP%
 echo  (paste into release_notes.txt as the deploy datetime)
 echo ============================================================
+exit /b 0
+
+:is_native
+set "NATIVE="
+for %%n in (gateway biztree enyman keysmith kcmaster) do if /i "%SVC%"=="%%n" set "NATIVE=1"
 exit /b 0
 
 :fail

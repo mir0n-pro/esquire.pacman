@@ -15,8 +15,8 @@ rem   compose-rebuild.bat <service>        gateward | pacman | paacman | blinky-
 rem
 rem Flags (after the target):  --no-cache
 rem
-rem The compact stack builds Java services from THIS file (the contexts point at
-rem services/<svc>/, so they are correct here) -- there is no per-service detour.
+rem The compact stack builds Java services from THIS file: a domain service from pacman/<svc>/, a native one
+rem from pacMan.lib (the domain on top of its native image, built from services2 first) -- no per-service detour.
 
 set TARGET=%1
 if "%TARGET%"=="" set TARGET=all
@@ -75,12 +75,15 @@ rem Build the jar FIRST -- the image only COPYs it. clean AND -am, both required
 rem service whose OWN classes are unchanged keeps its old fat jar and silently ships the PREVIOUS
 rem common; without -am, common comes from ~/.m2, older still. "backend" and "frontend" are not
 rem maven modules, so they skip straight to the image build.
+rem A native service (mesnie, gateward, aukeep) is built from services2 as its native image, tagged :native, and
+rem gets the domain on top here (pacMan.lib\Dockerfile.domain); a domain service is built here as it is.
 set "MOD="
-if /i "%TARGET%"=="mesnie"   set "MOD=mesnie"
-if /i "%TARGET%"=="gateward" set "MOD=gateWard"
+set "NATIVE="
+if /i "%TARGET%"=="mesnie"   ( set "MOD=..\services2\mesnie,pacMan.lib"&set "NATIVE=mesnie" )
+if /i "%TARGET%"=="gateward" ( set "MOD=..\services2\gateWard,pacMan.lib"&set "NATIVE=gateWard" )
 if /i "%TARGET%"=="pacman"   set "MOD=pacMan"
 if /i "%TARGET%"=="paacman"  set "MOD=paacMan"
-if /i "%TARGET%"=="aukeep"   set "MOD=auKeep"
+if /i "%TARGET%"=="aukeep"   ( set "MOD=..\services2\auKeep,pacMan.lib"&set "NATIVE=auKeep" )
 if /i "%TARGET%"=="blinky-postern" set "MOD=blinkyPostern"
 if defined MOD (
   echo [mvn] building %MOD%...
@@ -95,6 +98,12 @@ if defined MOD (
   popd
 )
 
+if defined NATIVE (
+  set "DIR=%NATIVE%"
+  set "SVC=%TARGET%"
+  call :build_native
+  if errorlevel 1 exit /b 1
+)
 docker compose build %NOCACHE% %TARGET%
 if errorlevel 1 ( echo build failed for %TARGET% & exit /b 1 )
 docker compose %O11Y% up -d --no-deps --force-recreate %TARGET%
@@ -107,6 +116,12 @@ pushd ..
 call mvn -q -DskipTests clean package
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
+set "DIR=mesnie"   & set "SVC=mesnie"   & call :build_native
+if errorlevel 1 exit /b 1
+set "DIR=gateWard" & set "SVC=gateward" & call :build_native
+if errorlevel 1 exit /b 1
+set "DIR=auKeep"   & set "SVC=aukeep"   & call :build_native
+if errorlevel 1 exit /b 1
 echo [docker] building every image in the compact stack...
 docker compose build %NOCACHE%
 if errorlevel 1 ( echo build failed & exit /b 1 )
@@ -127,3 +142,11 @@ if errorlevel 1 ( echo bring-up failed & exit /b 1 )
 echo.
 echo === rebuild done ===
 docker compose ps
+exit /b 0
+
+:build_native
+rem Subroutine: the native image from services2. Caller sets DIR (the services2 module) and SVC (the compose service).
+echo [docker] building %SVC%:native from services2/%DIR%/...
+docker build %NOCACHE% -t esquire.%SVC%:native ..\..\services2\%DIR%
+if errorlevel 1 ( echo docker build failed for %DIR% & exit /b 1 )
+exit /b 0

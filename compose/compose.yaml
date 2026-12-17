@@ -54,7 +54,7 @@ services:
   activemq:
     container_name: esq-activemq
     build:
-      context: ../activemq
+      context: ../../services2/activemq
       dockerfile: Dockerfile
     image: esquire-activemq:6.1.4
     ports:
@@ -191,7 +191,7 @@ services:
   keycloak:
     container_name: esq-keycloak
     build:
-      context: ../keycloak
+      context: ../../services2/keycloak
       dockerfile: Dockerfile.keycloak
       args:
         # Docker runs AHEAD of k8s and the cloud on purpose. The Dockerfile's pin is 26.4.7, which is what
@@ -230,7 +230,7 @@ services:
       KC_HTTP_RELATIVE_PATH: /kc-auth
     volumes:
       - ./data/keycloak:/opt/keycloak/data
-      - ../keycloak/import/esquire.json:/opt/keycloak/data/import/realm.json
+      - ../../services2/keycloak/import/esquire.json:/opt/keycloak/data/import/realm.json
     healthcheck:
       # The KC management interface on :9000 returns 404 for /health/ready; TCP probe on :8080 sidesteps it.
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080' 2>/dev/null"]
@@ -244,7 +244,10 @@ services:
   biztree:
     container_name: esq-biztree
     build:
-      context: ../bizTree
+      context: ../pacMan.lib
+      dockerfile: Dockerfile.domain
+      args:
+        BASE_IMAGE: esquire.biztree:native
     image: esquire.biztree
     ports:
       - "3002:3002"
@@ -331,7 +334,10 @@ services:
   enyman:
     container_name: esq-enyman
     build:
-      context: ../enyMan
+      context: ../pacMan.lib
+      dockerfile: Dockerfile.domain
+      args:
+        BASE_IMAGE: esquire.enyman:native
     image: esquire.enyman
     ports:
       - "3003:3003"
@@ -574,7 +580,10 @@ services:
   aukeep:
     container_name: esq-aukeep
     build:
-      context: ../auKeep
+      context: ../pacMan.lib
+      dockerfile: Dockerfile.domain
+      args:
+        BASE_IMAGE: esquire.aukeep:native
     image: esquire.aukeep
     ports:
       - "3007:3007"
@@ -635,7 +644,10 @@ services:
   keysmith:
     container_name: esq-keysmith
     build:
-      context: ../keySmith
+      context: ../pacMan.lib
+      dockerfile: Dockerfile.domain
+      args:
+        BASE_IMAGE: esquire.keysmith:native
     image: esquire.keysmith
     ports:
       - "3005:3005"
@@ -714,7 +726,10 @@ services:
   kcmaster:
     container_name: esq-kcmaster
     build:
-      context: ../kcMaster
+      context: ../pacMan.lib
+      dockerfile: Dockerfile.domain
+      args:
+        BASE_IMAGE: esquire.kcmaster:native
     image: esquire.kcmaster
     ports:
       - "3006:3006"
@@ -778,7 +793,10 @@ services:
   gateway:
     container_name: esq-gateway
     build:
-      context: ../gateway
+      context: ../pacMan.lib
+      dockerfile: Dockerfile.domain
+      args:
+        BASE_IMAGE: esquire.gateway:native
     image: esquire.gateway
     ports:
       - "7070:7070"

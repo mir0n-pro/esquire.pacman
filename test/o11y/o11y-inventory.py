@@ -25,6 +25,8 @@
 #                   profile's launcher when the env has none and matches with the hyphens ignored; the five
 #                   blinkyPostern signals described
 # 11/29/2026 mir0n  v2.0.4 -- CALL_PATTERNS: new ClaimsCache( -- a counter under the name its service passes
+# 12/17/2026 mir0n  v2.0.6 -- CODE_TREES: the code scans (poms, sources, application.yml, tests, deployable) read
+#                   this tree and the sibling services2
 """
 The Esquire o11y ASSET INVENTORY -- one row per signal we collect, with its coverage.
 
@@ -69,6 +71,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SVC = os.path.abspath(os.path.join(HERE, "..", ".."))           # ...\esquire\services
 ROOT = os.path.abspath(os.path.join(SVC, ".."))                  # ...\esquire
 EXP = os.path.join(ROOT, "explorer2")
+#xxx: a domain repository carries only its own modules; the native ones are in the framework, the sibling services2.
+# The code scans read both trees, or every native signal drops out of the sheet.
+CODE_TREES = [SVC]
+_FRAMEWORK = os.path.join(ROOT, "services2")
+if os.path.isdir(_FRAMEWORK) and os.path.normcase(_FRAMEWORK) != os.path.normcase(SVC):
+    CODE_TREES.append(_FRAMEWORK)
 # Herald, the messaging library, is its own tree since the 2.0 split -- a sibling of the esquire folder. The
 # services run its code (the bus meters' owner is in common, but the keep sink's meters are dataKeep's), so the
 # sheet reads the Herald modules the services DEPEND ON. HERALD_TREE overrides the location.
@@ -592,8 +600,9 @@ def herald_modules():
         raise SystemExit("o11y-inventory: the Herald tree is not at %s -- set HERALD_TREE. Without it the sheet "
                          "would silently drop the signals Herald's code emits." % HERALD)
     used = set()
-    for pom in glob.glob(os.path.join(SVC, "*", "pom.xml")):
-        used.update(re.findall(r"<artifactId>(herald-[a-z0-9-]+)</artifactId>", _read(pom)))
+    for tree in CODE_TREES:
+        for pom in glob.glob(os.path.join(tree, "*", "pom.xml")):
+            used.update(re.findall(r"<artifactId>(herald-[a-z0-9-]+)</artifactId>", _read(pom)))
     ret = []
     for pom in sorted(glob.glob(os.path.join(HERALD, "*", "pom.xml"))):
         if _artifact_id(_read(pom)) in used:
@@ -619,12 +628,13 @@ def collect_signals():
         else:
             ret[name] = {"kind": kind, "where": where}
 
-    for path in glob.glob(os.path.join(SVC, "**", "src", "main", "**", "*.java"), recursive=True):
-        if "/target/" in _norm(path):
-            continue
-        module = _norm(os.path.relpath(path, SVC)).split("/")[0]
-        for name, kind in names_in_java(_read(path)).items():
-            add(name, kind, module)
+    for tree in CODE_TREES:
+        for path in glob.glob(os.path.join(tree, "**", "src", "main", "**", "*.java"), recursive=True):
+            if "/target/" in _norm(path):
+                continue
+            module = _norm(os.path.relpath(path, tree)).split("/")[0]
+            for name, kind in names_in_java(_read(path)).items():
+                add(name, kind, module)
 
     for module_dir in herald_modules():
         module = os.path.basename(module_dir)
@@ -656,8 +666,11 @@ def collect_log_streams():
     """
     ret = {}
     deployed = verified_services()
-    for path in sorted(glob.glob(os.path.join(SVC, "*", "src", "main", "resources", "application.yml"))):
-        module = _norm(os.path.relpath(path, SVC)).split("/")[0]
+    modules = []
+    for tree in CODE_TREES:
+        for path in glob.glob(os.path.join(tree, "*", "src", "main", "resources", "application.yml")):
+            modules.append(_norm(os.path.relpath(path, tree)).split("/")[0])
+    for module in sorted(modules):
         if deployed and module.lower() not in deployed:
             continue
         ret["log.stdout." + module.lower()] = {"kind": "log-stream", "where": module, "svc": module.lower(),
@@ -832,8 +845,11 @@ def declared_lists():
 def test_references(signals):
     """Which unit / vitest suites name each signal."""
     ret = collections.defaultdict(set)
-    for pattern in (os.path.join(SVC, "**", "src", "test", "**", "*.java"),
-                    os.path.join(EXP, "backend", "test", "**", "*.ts")):
+    patterns = []
+    for tree in CODE_TREES:
+        patterns.append(os.path.join(tree, "**", "src", "test", "**", "*.java"))
+    patterns.append(os.path.join(EXP, "backend", "test", "**", "*.ts"))
+    for pattern in patterns:
         for path in glob.glob(pattern, recursive=True):
             if "/target/" in _norm(path):
                 continue
@@ -938,7 +954,11 @@ COMPOSED = {
 def _deployable(module):
     """A module that can be a process of its own -- it carries an application.yml. common, messaging and
     dataKeep do not: they are LIBRARIES, linked into whatever runs, so they are never absent from a fleet."""
-    return os.path.isfile(os.path.join(SVC, module, "src", "main", "resources", "application.yml"))
+    ret = False
+    for tree in CODE_TREES:
+        if os.path.isfile(os.path.join(tree, module, "src", "main", "resources", "application.yml")):
+            ret = True
+    return ret
 
 
 def carried_here(emitted_by, fleet):

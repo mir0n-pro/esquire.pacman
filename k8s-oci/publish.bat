@@ -86,7 +86,19 @@ rem -----------------------------------------------------------------------
 :spring
 set SVC_LOWER=%~1
 set SVC_DIR=%~2
-call :buildAndPush esquire.%SVC_LOWER% "%SERVICES%\%SVC_DIR%\Dockerfile" "%SERVICES%\%SVC_DIR%"
+rem A native service: its native image from services2 is pushed first (<tag>-native), then the domain goes on top
+rem of it (pacMan.lib\Dockerfile.domain); a domain service is built from pacman as it is.
+set "NATIVE="
+for %%n in (gateway biztree enyman keysmith kcmaster) do if /i "%SVC_LOWER%"=="%%n" set "NATIVE=1"
+set "BUILDARG="
+if not defined NATIVE (
+  call :buildAndPush esquire.%SVC_LOWER% "%SERVICES%\%SVC_DIR%\Dockerfile" "%SERVICES%\%SVC_DIR%"
+  goto :eof
+)
+call :buildAndPush esquire.%SVC_LOWER% "%ESQROOT%\services2\%SVC_DIR%\Dockerfile" "%ESQROOT%\services2\%SVC_DIR%" -native
+set "BUILDARG=--build-arg BASE_IMAGE=%REGISTRY%/esquire.%SVC_LOWER%:%TAG%-native"
+call :buildAndPush esquire.%SVC_LOWER% "%SERVICES%\pacMan.lib\Dockerfile.domain" "%SERVICES%\pacMan.lib"
+set "BUILDARG="
 goto :eof
 
 rem -----------------------------------------------------------------------
@@ -94,10 +106,11 @@ rem -----------------------------------------------------------------------
 set IMG=%~1
 set DOCKERFILE=%~2
 set CONTEXT=%~3
-echo --- Building %REGISTRY%/%IMG%:%TAG% (multi-arch)...
+set SUFFIX=%~4
+echo --- Building %REGISTRY%/%IMG%:%TAG%%SUFFIX% (multi-arch)...
 docker buildx build --platform %PLATFORMS% ^
-  -t %REGISTRY%/%IMG%:%TAG% ^
-  --push ^
+  -t %REGISTRY%/%IMG%:%TAG%%SUFFIX% ^
+  --push %BUILDARG% ^
   -f "%DOCKERFILE%" ^
   "%CONTEXT%" || goto :fail
 goto :eof

@@ -47,14 +47,17 @@ docker buildx use desktop-linux 2>nul || docker buildx use default
 rem Project layout (workspace; not the git repo):
 rem   C:\MyProjects\esquire\
 rem     db.seed2\         (used as build input by postgres)
-rem     services2\        (this folder lives here)
-rem       mesnie\         (Dockerfile + target\*.jar)
+rem     services2\        (the native services and the infra images)
+rem       mesnie\         (Dockerfile + target\*.jar: the native image, <tag>-native)
 rem       gateWard\
-rem       pacMan\
-rem       paacManrem       blinkyPostern\
 rem       postgres\       (Dockerfile; context = ..\..\ to access db.seed2)
 rem       keycloak\       (Dockerfile.keycloak; context = .)
 rem       activemq\       (Dockerfile; context = .)
+rem     pacman\           (this repository)
+rem       pacMan.lib\     (Dockerfile.domain: the domain on top of a native image)
+rem       pacMan\         (Dockerfile + target\*.jar)
+rem       paacMan\
+rem       blinkyPostern\
 rem       k8s-oci-compact\ (this script)
 rem     explorer2\backend\ (Dockerfile -- multi-stage; SPA baked in)
 
@@ -111,11 +114,7 @@ goto :eof
 
 :target_spring
 echo --- Building %SVC_LOWER% (multi-arch)...
-docker buildx build --platform %PLATFORMS% ^
-  -t %REGISTRY%/esquire.%SVC_LOWER%:%TAG% ^
-  --push ^
-  -f "%SERVICES%\%SVC_DIR%\Dockerfile" ^
-  "%SERVICES%\%SVC_DIR%" || goto :fail
+call :buildSpring || goto :fail
 goto :done
 
 :target_backend
@@ -149,11 +148,7 @@ rem === Subroutines (called by both target_all and individual targets) ===
 set SVC_LOWER=%~1
 set SVC_DIR=%~2
 echo --- Building %SVC_LOWER% (multi-arch)...
-docker buildx build --platform %PLATFORMS% ^
-  -t %REGISTRY%/esquire.%SVC_LOWER%:%TAG% ^
-  --push ^
-  -f "%SERVICES%\%SVC_DIR%\Dockerfile" ^
-  "%SERVICES%\%SVC_DIR%" || goto :fail
+call :buildSpring || goto :fail
 exit /b 0
 
 :pushBackend
@@ -174,7 +169,7 @@ echo --- Building postgres (multi-arch)...
 docker buildx build --platform %PLATFORMS% ^
   -t %REGISTRY%/esquire-postgres:%TAG% ^
   --push ^
-  -f "%SERVICES%\postgres\Dockerfile" ^
+  -f "%ESQROOT%\services2\postgres\Dockerfile" ^
   "%ESQROOT%" || goto :fail
 exit /b 0
 
@@ -184,8 +179,8 @@ echo --- Building keycloak (multi-arch)...
 docker buildx build --platform %PLATFORMS% ^
   -t %REGISTRY%/esquire-keycloak:%TAG% ^
   --push ^
-  -f "%SERVICES%\keycloak\Dockerfile.keycloak" ^
-  "%SERVICES%\keycloak" || goto :fail
+  -f "%ESQROOT%\services2\keycloak\Dockerfile.keycloak" ^
+  "%ESQROOT%\services2\keycloak" || goto :fail
 exit /b 0
 
 :pushActivemq
@@ -194,8 +189,21 @@ echo --- Building activemq (multi-arch)...
 docker buildx build --platform %PLATFORMS% ^
   -t %REGISTRY%/esquire-activemq:%TAG% ^
   --push ^
-  -f "%SERVICES%\activemq\Dockerfile" ^
-  "%SERVICES%\activemq" || goto :fail
+  -f "%ESQROOT%\services2\activemq\Dockerfile" ^
+  "%ESQROOT%\services2\activemq" || goto :fail
+exit /b 0
+
+:buildSpring
+rem A native service: its native image from services2 is pushed first (<tag>-native), then the domain goes on top
+rem of it (pacMan.lib\Dockerfile.domain); a domain service is built from pacman as it is.
+set "NATIVE="
+for %%n in (mesnie gateward) do if /i "%SVC_LOWER%"=="%%n" set "NATIVE=1"
+if not defined NATIVE (
+  docker buildx build --platform %PLATFORMS% -t %REGISTRY%/esquire.%SVC_LOWER%:%TAG% --push -f "%SERVICES%\%SVC_DIR%\Dockerfile" "%SERVICES%\%SVC_DIR%" || exit /b 1
+  exit /b 0
+)
+docker buildx build --platform %PLATFORMS% -t %REGISTRY%/esquire.%SVC_LOWER%:%TAG%-native --push -f "%ESQROOT%\services2\%SVC_DIR%\Dockerfile" "%ESQROOT%\services2\%SVC_DIR%" || exit /b 1
+docker buildx build --platform %PLATFORMS% -t %REGISTRY%/esquire.%SVC_LOWER%:%TAG% --push --build-arg BASE_IMAGE=%REGISTRY%/esquire.%SVC_LOWER%:%TAG%-native -f "%SERVICES%\pacMan.lib\Dockerfile.domain" "%SERVICES%\pacMan.lib" || exit /b 1
 exit /b 0
 
 :fail

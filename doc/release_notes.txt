@@ -1,6 +1,16 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.6-2612.1702  v2.0.6 -- T2: pacman deploys the pacMan domain
+    :Feature:     a native service runs the domain: its image from esquire.services, with the pacMan.lib jar on top
+                  (pacMan.lib/Dockerfile.domain)
+    :Config:      compose, compose-compact, k8s and k8s-compact build the native and infra images from the sibling
+                  folder services2, then put the domain on top
+    :Config:      k8s-oci and k8s-oci-compact build and push the same way: the native image first, then the domain
+    :Fix:         the o11y inventory reads the code of both pacman and services2
+    Components:   pacMan.lib,
+                  test
+
 v2.0.6-2612.1700  v2.0.6 -- T1: the domain moved from esquire.services
     :Refactoring: pacMan, paacMan, blinkyPostern and blinky moved from esquire.services, as they were there
     :Refactoring: hauberk copied from esquire.services, as it was there
