@@ -1,6 +1,23 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.6-2612.1700  v2.0.6 -- T1: the domain moved from esquire.services
+    :Refactoring: pacMan, paacMan, blinkyPostern and blinky moved from esquire.services, as they were there
+    :Refactoring: hauberk copied from esquire.services, as it was there
+    :Refactoring: k8s-oci and k8s-oci-compact moved from esquire.services, as they were there
+    :Refactoring: compose, compose-compact, k8s, k8s-compact and the test scripts copied from esquire.services, as
+                  they were there
+    :Feature:     pacMan.lib brings the domain's kinds, dictionaries and service settings (META-INF/domain)
+    :Config:      the build includes esquire.services from the sibling folder services2; the moved modules take
+                  their parent from it; hauberk is esquire-pacman-hauberk
+    Components:   pacMan.lib,
+                  pacMan,
+                  paacMan,
+                  blinkyPostern,
+                  blinky,
+                  hauberk,
+                  test
+
 v2.0.5-2612.1401  v2.0.5 -- pacMan.lib: the account domain in its own repository
     :Feature:     the library the Esquire services load: the account, its kinds, its permission, and its operations
     :Feature:     one class answers for the domain (PacBiz)

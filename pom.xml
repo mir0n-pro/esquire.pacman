@@ -23,7 +23,15 @@
     </description>
 
     <modules>
+        <!--xxx: the framework is its own repository (esquire.services), checked out next to this one as "services2".
+             Built here because the domain modules need its common library -->
+        <module>../services2</module>
         <module>pacMan.lib</module>
+        <module>pacMan</module>
+        <module>paacMan</module>
+        <module>blinkyPostern</module>
+        <module>blinky</module>
+        <module>hauberk</module>
     </modules>
 
     <properties>
@@ -36,10 +44,10 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <revision>2.0.5</revision>
+        <revision>2.0.6</revision>
 
         <!-- the products pacMan sits on: Esquire's common library and Herald's keep -->
-        <esquire.version>2.0.5</esquire.version>
+        <esquire.version>2.0.6</esquire.version>
         <herald.version>2.0.2</herald.version>
 
         <!-- library versions -->
