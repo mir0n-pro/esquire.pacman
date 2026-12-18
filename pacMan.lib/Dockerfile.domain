@@ -1,6 +1,7 @@
 # A native Esquire image with the pacMan domain on top. The base is the services2 image of one native
-# service (built and tagged <image>:native); the pacMan.lib jar goes into the folder its launcher reads
-# at start (LOADER_PATH), so the service runs PacBiz in place of the mock.
+# service, esquire.<svc>-mock (local, or ghcr.io/mir0n-pro/esquire.<svc>-mock:<version> on OKE); the pacMan.lib
+# jar goes into the folder its launcher reads at start (LOADER_PATH), so the service runs PacBiz in place of
+# the mock.
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 COPY target/esquire-pacman-lib-*.jar /app/lib/

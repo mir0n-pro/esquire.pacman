@@ -23,9 +23,10 @@
     </description>
 
     <modules>
-        <!--xxx: the framework is its own repository (esquire.services), checked out next to this one as "services2".
-             Built here because the domain modules need its common library -->
+        <!--xxx: the framework (esquire.services) is not built here: common comes from GitHub Packages at
+             esquire.version (on the dev box, from ~/.m2, after an install in services2). The module is parked:
         <module>../services2</module>
+        -->
         <module>pacMan.lib</module>
         <module>pacMan</module>
         <module>paacMan</module>
@@ -53,6 +54,9 @@
         <!-- library versions -->
         <lombok.version>1.18.38</lombok.version>
         <spring-boot.version>3.5.9</spring-boot.version>
+        <jjwt.version>0.12.6</jjwt.version>
+        <springdoc.version>2.8.1</springdoc.version>
+        <logstash-logback.version>8.0</logstash-logback.version>
 
         <!-- plugin versions -->
         <maven.compiler.version>3.13.0</maven.compiler.version>
@@ -95,6 +99,23 @@
         <pluginManagement>
             <plugins>
                 <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <version>${spring-boot.version}</version>
+                    <configuration>
+                        <!--xxx: ZIP = PropertiesLauncher: "java -jar" also loads the jars in LOADER_PATH -->
+                        <layout>ZIP</layout>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <goals>
+                                <goal>repackage</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+
+                <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${maven.compiler.version}</version>
@@ -136,6 +157,12 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven.surefire.version}</version>
+                <configuration>
+                    <!--xxx: a test runs without the shared topology file; docker and k8s keep it required -->
+                    <systemPropertyVariables>
+                        <TOPOLOGY_IMPORT>optional:file:/etc/esquire/topology.yml</TOPOLOGY_IMPORT>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.jacoco</groupId>

@@ -1,0 +1,91 @@
+# Esquire pacman -- CI
+# Runs on every push and PR (public repo -> free hosted minutes). Builds pacman's modules and runs their
+# tests. The framework is not checked out: its parent and common come from GitHub Packages at the
+# esquire.version in pacman's pom. One secret, GHCR_TOKEN, for Maven to read the Esquire, Armoury and
+# Herald jars from GitHub Packages. No deploy, no runner.
+# Logic lives in .github/scripts/ci.sh.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# One in-flight run per ref; a newer push cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pacman
+        uses: actions/checkout@v5
+        with:
+          path: pacman
+
+      # The framework checkout is parked: pacman reads no services2 source (T3 isolation).
+      # # The same-named branch of esquire.services when there is one (a sprint that touches both), else develop2.
+      # - name: Resolve the services2 ref
+      #   id: refs
+      #   env:
+      #     REF: ${{ github.head_ref || github.ref_name }}
+      #   run: |
+      #     services2="develop2"
+      #     if git ls-remote --heads --exit-code https://github.com/mir0n-pro/esquire.services "refs/heads/$REF" >/dev/null 2>&1; then
+      #       services2="$REF"
+      #     fi
+      #     echo "services2=$services2" >> "$GITHUB_OUTPUT"
+      #     echo "services2 -> $services2"
+      #
+      # - name: Checkout services2 (the framework)
+      #   uses: actions/checkout@v5
+      #   with:
+      #     repository: mir0n-pro/esquire.services
+      #     ref: ${{ steps.refs.outputs.services2 }}
+      #     path: services2
+
+      - name: Set up JDK 24 (Temurin) + Maven cache
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "24"
+          cache: maven
+
+      # Esquire (the parent and common), Armoury and Herald come from their GitHub Packages registries. Reading another repository's
+      # package uses the repository secret GHCR_TOKEN, the same personal access token (classic) the
+      # image pushes use; its packages scope covers the Maven registry too. The server ids match the
+      # <repositories> in the poms.
+      - name: Maven settings for GitHub Packages
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml <<'EOF'
+          <settings>
+            <servers>
+              <server>
+                <id>esquire</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>armoury</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>herald</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+
+      - name: Build + verify pacman
+        working-directory: pacman
+        run: bash .github/scripts/ci.sh
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}

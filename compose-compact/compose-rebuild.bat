@@ -16,7 +16,8 @@ rem
 rem Flags (after the target):  --no-cache
 rem
 rem The compact stack builds Java services from THIS file: a domain service from pacman/<svc>/, a native one
-rem from pacMan.lib (the domain on top of its native image, built from services2 first) -- no per-service detour.
+rem from pacMan.lib (the domain on top of the services2 image esquire.<svc>-mock, which services2 builds) -- no
+rem per-service detour.
 
 set TARGET=%1
 if "%TARGET%"=="" set TARGET=all
@@ -75,15 +76,15 @@ rem Build the jar FIRST -- the image only COPYs it. clean AND -am, both required
 rem service whose OWN classes are unchanged keeps its old fat jar and silently ships the PREVIOUS
 rem common; without -am, common comes from ~/.m2, older still. "backend" and "frontend" are not
 rem maven modules, so they skip straight to the image build.
-rem A native service (mesnie, gateward, aukeep) is built from services2 as its native image, tagged :native, and
-rem gets the domain on top here (pacMan.lib\Dockerfile.domain); a domain service is built here as it is.
+rem A native service (mesnie, gateward, aukeep) gets the domain on top of its services2 -mock image here
+rem (pacMan.lib\Dockerfile.domain); a domain service is built here as it is.
 set "MOD="
 set "NATIVE="
-if /i "%TARGET%"=="mesnie"   ( set "MOD=..\services2\mesnie,pacMan.lib"&set "NATIVE=mesnie" )
-if /i "%TARGET%"=="gateward" ( set "MOD=..\services2\gateWard,pacMan.lib"&set "NATIVE=gateWard" )
+if /i "%TARGET%"=="mesnie"   ( set "MOD=pacMan.lib"&set "NATIVE=1" )
+if /i "%TARGET%"=="gateward" ( set "MOD=pacMan.lib"&set "NATIVE=1" )
 if /i "%TARGET%"=="pacman"   set "MOD=pacMan"
 if /i "%TARGET%"=="paacman"  set "MOD=paacMan"
-if /i "%TARGET%"=="aukeep"   ( set "MOD=..\services2\auKeep,pacMan.lib"&set "NATIVE=auKeep" )
+if /i "%TARGET%"=="aukeep"   ( set "MOD=pacMan.lib"&set "NATIVE=1" )
 if /i "%TARGET%"=="blinky-postern" set "MOD=blinkyPostern"
 if defined MOD (
   echo [mvn] building %MOD%...
@@ -99,7 +100,6 @@ if defined MOD (
 )
 
 if defined NATIVE (
-  set "DIR=%NATIVE%"
   set "SVC=%TARGET%"
   call :build_native
   if errorlevel 1 exit /b 1
@@ -111,16 +111,16 @@ if errorlevel 1 ( echo bring-up failed & exit /b 1 )
 goto end
 
 :target_all
-echo [mvn] building the Spring services...
+echo [mvn] building pacMan.lib and the domain services...
 pushd ..
-call mvn -q -DskipTests clean package
+call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
-set "DIR=mesnie"   & set "SVC=mesnie"   & call :build_native
+set "SVC=mesnie"   & call :build_native
 if errorlevel 1 exit /b 1
-set "DIR=gateWard" & set "SVC=gateward" & call :build_native
+set "SVC=gateward" & call :build_native
 if errorlevel 1 exit /b 1
-set "DIR=auKeep"   & set "SVC=aukeep"   & call :build_native
+set "SVC=aukeep"   & call :build_native
 if errorlevel 1 exit /b 1
 echo [docker] building every image in the compact stack...
 docker compose build %NOCACHE%
@@ -145,8 +145,8 @@ docker compose ps
 exit /b 0
 
 :build_native
-rem Subroutine: the native image from services2. Caller sets DIR (the services2 module) and SVC (the compose service).
-echo [docker] building %SVC%:native from services2/%DIR%/...
-docker build %NOCACHE% -t esquire.%SVC%:native ..\..\services2\%DIR%
-if errorlevel 1 ( echo docker build failed for %DIR% & exit /b 1 )
+rem Subroutine: the base of a native service is the services2 image esquire.<svc>-mock, never built here.
+rem Caller sets SVC (the compose service).
+docker image inspect esquire.%SVC%-mock >nul 2>&1
+if errorlevel 1 ( echo esquire.%SVC%-mock not found: build it in services2 first, with its compose-rebuild or k8s-rebuild & exit /b 1 )
 exit /b 0

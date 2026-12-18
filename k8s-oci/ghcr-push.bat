@@ -45,7 +45,7 @@ rem Project layout (workspace; not the git repo):
 rem   C:\MyProjects\esquire\
 rem     db.seed2\         (used as build input by postgres)
 rem     services2\        (the native services and the infra images)
-rem       bizTree\        (Dockerfile + target\*.jar: the native image, <tag>-native)
+rem       bizTree\        (a native module: its image is esquire.<svc>-mock, from ghcr-publish.bat there)
 rem       enyMan\
 rem       keySmith\
 rem       kcMaster\
@@ -63,6 +63,12 @@ rem     explorer2\backend\ (Dockerfile -- multi-stage; SPA baked in)
 
 set SERVICES=%~dp0..
 set ESQROOT=%SERVICES%\..
+
+rem The base of a native service: the services2 -mock image at the Esquire version this domain is built
+rem on, esquire.version in pacman's pom (services2 publishes that version).
+set "ESQVER="
+for /f %%v in ('powershell -nop -c "([xml](Get-Content '%SERVICES%\pom.xml')).project.properties.'esquire.version'"') do set "ESQVER=v%%v"
+if "%ESQVER%"=="" ( echo ERROR: could not read esquire.version from %SERVICES%\pom.xml. & exit /b 1 )
 
 if /i "%TARGET%"=="all"        goto target_all
 if /i "%TARGET%"=="backend"    goto target_backend
@@ -94,13 +100,14 @@ call :pushSpring gateway   gateway
 call :pushSpring blinky-postern blinkyPostern
 
 call :pushBackend
-call :pushPostgres
-call :pushKeycloak
-call :pushActivemq
+rem The infra images are published by services2 (ghcr-publish.bat there, T3); the push here is parked:
+rem call :pushPostgres
+rem call :pushKeycloak
+rem call :pushActivemq
 
 echo.
-echo Done. All 11 images pushed to %REGISTRY% as %TAG% for platforms: %PLATFORMS%
-echo (7 Spring services + backend [BFF + SPA] + postgres + keycloak + activemq)
+echo Done. All 8 images pushed to %REGISTRY% as %TAG% for platforms: %PLATFORMS%
+echo (7 Spring services + backend [BFF + SPA]; the infra images come from services2)
 echo Verify: docker manifest inspect %REGISTRY%/esquire.gateway:%TAG%
 goto :eof
 
@@ -114,16 +121,25 @@ call :pushBackend
 goto :done
 
 :target_postgres
-call :pushPostgres
-goto :done
+rem The infra images are published by services2 (ghcr-publish.bat there, T3); the push here is parked:
+rem call :pushPostgres
+rem goto :done
+echo postgres is published by services2: ghcr-publish.bat there
+exit /b 0
 
 :target_keycloak
-call :pushKeycloak
-goto :done
+rem The infra images are published by services2 (ghcr-publish.bat there, T3); the push here is parked:
+rem call :pushKeycloak
+rem goto :done
+echo keycloak is published by services2: ghcr-publish.bat there
+exit /b 0
 
 :target_activemq
-call :pushActivemq
-goto :done
+rem The infra images are published by services2 (ghcr-publish.bat there, T3); the push here is parked:
+rem call :pushActivemq
+rem goto :done
+echo activemq is published by services2: ghcr-publish.bat there
+exit /b 0
 
 :done
 echo.
@@ -182,16 +198,15 @@ docker buildx build --platform %PLATFORMS% ^
 exit /b 0
 
 :buildSpring
-rem A native service: its native image from services2 is pushed first (<tag>-native), then the domain goes on top
-rem of it (pacMan.lib\Dockerfile.domain); a domain service is built from pacman as it is.
+rem A native service: the domain goes on top of the services2 image esquire.<svc>-mock:%ESQVER%
+rem (pacMan.lib\Dockerfile.domain); a domain service is built from pacman as it is.
 set "NATIVE="
 for %%n in (gateway biztree enyman keysmith kcmaster) do if /i "%SVC_LOWER%"=="%%n" set "NATIVE=1"
 if not defined NATIVE (
   docker buildx build --platform %PLATFORMS% -t %REGISTRY%/esquire.%SVC_LOWER%:%TAG% --push -f "%SERVICES%\%SVC_DIR%\Dockerfile" "%SERVICES%\%SVC_DIR%" || exit /b 1
   exit /b 0
 )
-docker buildx build --platform %PLATFORMS% -t %REGISTRY%/esquire.%SVC_LOWER%:%TAG%-native --push -f "%ESQROOT%\services2\%SVC_DIR%\Dockerfile" "%ESQROOT%\services2\%SVC_DIR%" || exit /b 1
-docker buildx build --platform %PLATFORMS% -t %REGISTRY%/esquire.%SVC_LOWER%:%TAG% --push --build-arg BASE_IMAGE=%REGISTRY%/esquire.%SVC_LOWER%:%TAG%-native -f "%SERVICES%\pacMan.lib\Dockerfile.domain" "%SERVICES%\pacMan.lib" || exit /b 1
+docker buildx build --platform %PLATFORMS% -t %REGISTRY%/esquire.%SVC_LOWER%:%TAG% --push --build-arg BASE_IMAGE=%REGISTRY%/esquire.%SVC_LOWER%-mock:%ESQVER% -f "%SERVICES%\pacMan.lib\Dockerfile.domain" "%SERVICES%\pacMan.lib" || exit /b 1
 exit /b 0
 
 :fail

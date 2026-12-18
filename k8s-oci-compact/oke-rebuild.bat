@@ -71,6 +71,12 @@ for /f "tokens=1 delims=-" %%m in ("%VLINE%") do set "MICRO=%%m"
 for /f %%t in ('powershell -nop -c "Get-Date -Format yyMM.ddHH"') do set "TS=%%t"
 set "STAMP=%MICRO%-%TS%"
 
+rem The base of a native service: the services2 -mock image at the Esquire version this domain is built
+rem on, esquire.version in pacman's pom (services2 publishes that version).
+set "ESQVER="
+for /f %%v in ('powershell -nop -c "([xml](Get-Content '..\pom.xml')).project.properties.'esquire.version'"') do set "ESQVER=v%%v"
+if "%ESQVER%"=="" ( echo ERROR: could not read esquire.version from ..\pom.xml. & exit /b 1 )
+
 echo === target=%TARGET%  stamp=%STAMP% ===
 
 echo --- GHCR login...
@@ -98,7 +104,7 @@ rem dependency order: the independents first, then the gate, then backend (which
 rem on the gate + KC). Same shape ..\k8s-compact\k8s-rebuild.bat uses.
 echo --- [mvn] building all Spring services...
 pushd ..
-call mvn -q -DskipTests clean package
+call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
 
@@ -142,7 +148,7 @@ echo --- [mvn] building %DIR%...
 pushd ..
 call :is_native
 set "MODS=%DIR%"
-if defined NATIVE set "MODS=..\services2\%DIR%,pacMan.lib"
+if defined NATIVE set "MODS=pacMan.lib"
 call mvn -q -DskipTests -pl %MODS% -am package
 if errorlevel 1 ( popd & echo mvn failed for %DIR% & exit /b 1 )
 popd
@@ -163,17 +169,14 @@ goto buildAndDeploy
 
 rem ---------------------------------------------------------------------------
 :buildAndDeploy
-rem A native service: its native image from services2 is pushed first (<stamp>-native), then the domain goes on
-rem top of it (pacMan.lib\Dockerfile.domain); a domain service and the backend are built as they are.
+rem A native service: the domain goes on top of the services2 image %IMG%-mock:%ESQVER% (pacMan.lib\Dockerfile.domain);
+rem a domain service and the backend are built as they are.
 call :is_native
 set "BUILDARG="
 if defined NATIVE (
-  echo --- [build] %IMG%:%STAMP%-native from services2/%DIR% ^(multi-arch amd64+arm64^)...
-  docker buildx build --platform linux/amd64,linux/arm64 -t %IMG%:%STAMP%-native --push -f "..\..\services2\%DIR%\Dockerfile" "..\..\services2\%DIR%"
-  if errorlevel 1 goto fail
   set "DOCKERFILE=..\pacMan.lib\Dockerfile.domain"
   set "CONTEXT=..\pacMan.lib"
-  set "BUILDARG=--build-arg BASE_IMAGE=%IMG%:%STAMP%-native"
+  set "BUILDARG=--build-arg BASE_IMAGE=%IMG%-mock:%ESQVER%"
 )
 echo --- [build] %IMG%:%STAMP% (multi-arch amd64+arm64)...
 docker buildx build --platform linux/amd64,linux/arm64 ^

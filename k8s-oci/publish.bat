@@ -30,6 +30,12 @@ set PLATFORMS=linux/amd64,linux/arm64
 set SERVICES=%~dp0..
 set ESQROOT=%SERVICES%\..
 
+rem The base of a native service: the services2 -mock image at the Esquire version this domain is built
+rem on, esquire.version in pacman's pom (services2 publishes that version).
+set "ESQVER="
+for /f %%v in ('powershell -nop -c "([xml](Get-Content '%SERVICES%\pom.xml')).project.properties.'esquire.version'"') do set "ESQVER=v%%v"
+if "%ESQVER%"=="" ( echo ERROR: could not read esquire.version from %SERVICES%\pom.xml. & exit /b 1 )
+
 if "%~1"=="" (
   echo Usage: publish.bat ^<name^>
   echo   names: frontend ^| gateway ^| biztree ^| enyman ^| paacman ^| keysmith ^| kcmaster ^| all-services
@@ -86,8 +92,8 @@ rem -----------------------------------------------------------------------
 :spring
 set SVC_LOWER=%~1
 set SVC_DIR=%~2
-rem A native service: its native image from services2 is pushed first (<tag>-native), then the domain goes on top
-rem of it (pacMan.lib\Dockerfile.domain); a domain service is built from pacman as it is.
+rem A native service: the domain goes on top of the services2 image esquire.<svc>-mock:%ESQVER%
+rem (pacMan.lib\Dockerfile.domain); a domain service is built from pacman as it is.
 set "NATIVE="
 for %%n in (gateway biztree enyman keysmith kcmaster) do if /i "%SVC_LOWER%"=="%%n" set "NATIVE=1"
 set "BUILDARG="
@@ -95,8 +101,7 @@ if not defined NATIVE (
   call :buildAndPush esquire.%SVC_LOWER% "%SERVICES%\%SVC_DIR%\Dockerfile" "%SERVICES%\%SVC_DIR%"
   goto :eof
 )
-call :buildAndPush esquire.%SVC_LOWER% "%ESQROOT%\services2\%SVC_DIR%\Dockerfile" "%ESQROOT%\services2\%SVC_DIR%" -native
-set "BUILDARG=--build-arg BASE_IMAGE=%REGISTRY%/esquire.%SVC_LOWER%:%TAG%-native"
+set "BUILDARG=--build-arg BASE_IMAGE=%REGISTRY%/esquire.%SVC_LOWER%-mock:%ESQVER%"
 call :buildAndPush esquire.%SVC_LOWER% "%SERVICES%\pacMan.lib\Dockerfile.domain" "%SERVICES%\pacMan.lib"
 set "BUILDARG="
 goto :eof

@@ -6,9 +6,10 @@ services:
 
   postgres:
     container_name: esq-postgres
-    build:
-      context: ../..
-      dockerfile: services2/postgres/Dockerfile
+    # The image is built by services2 (T3); the build here is parked:
+    # build:
+    #   context: ../..
+    #   dockerfile: services2/postgres/Dockerfile
     image: esquire-postgres:17-2.0
     # Raise max_connections to 200 (stock default is 100): the five DB services' Hikari pools
     # (up to 2 pools x 10 each) sit near 90 at idle and would exhaust 100 on a rolling restart.
@@ -53,9 +54,10 @@ services:
 
   activemq:
     container_name: esq-activemq
-    build:
-      context: ../../services2/activemq
-      dockerfile: Dockerfile
+    # The image is built by services2 (T3); the build here is parked:
+    # build:
+    #   context: ../../services2/activemq
+    #   dockerfile: Dockerfile
     image: esquire-activemq:6.1.4
     ports:
       - "61616:61616"   # JMS/OpenWire broker port
@@ -190,15 +192,16 @@ services:
 
   keycloak:
     container_name: esq-keycloak
-    build:
-      context: ../../services2/keycloak
-      dockerfile: Dockerfile.keycloak
-      args:
-        # Docker runs AHEAD of k8s and the cloud on purpose. The Dockerfile's pin is 26.4.7, which is what
-        # those targets build; this override is where the difference is decided. Every docker-side file that
-        # builds this image carries it -- both stacks and services/keycloak/compose.yaml -- so the tag always
-        # names what is inside it.
-        BASE: quay.io/keycloak/keycloak:26.6.0
+    # The image is built by services2 (T3); the build here is parked:
+    # build:
+    #   context: ../../services2/keycloak
+    #   dockerfile: Dockerfile.keycloak
+    #   args:
+    #     # Docker runs AHEAD of k8s and the cloud on purpose. The Dockerfile's pin is 26.4.7, which is what
+    #     # those targets build; this override is where the difference is decided. Every docker-side file that
+    #     # builds this image carries it -- both stacks and services/keycloak/compose.yaml -- so the tag always
+    #     # names what is inside it.
+    #     BASE: quay.io/keycloak/keycloak:26.6.0
     image: esquire-keycloak:26.6.0
     # Run as root inside the container -- compose-only workaround for
     # Windows + Docker Desktop bind-mount permissions: KC's default uid 1000
@@ -228,9 +231,12 @@ services:
       # since KC_METRICS_ENABLED is a boot-time option).
       KC_METRICS_ENABLED: "${ESQ_OBSERVABILITY_ENABLED:-false}"
       KC_HTTP_RELATIVE_PATH: /kc-auth
+    #xxx: only the H2 folder is mounted, as the k8s chart does: a mount over all of /opt/keycloak/data would
+    # hide the realm the image carries (data/import/realm.json), and --import-realm would find none
     volumes:
-      - ./data/keycloak:/opt/keycloak/data
-      - ../../services2/keycloak/import/esquire.json:/opt/keycloak/data/import/realm.json
+      - ./data/keycloak/h2:/opt/keycloak/data/h2
+    # - ./data/keycloak:/opt/keycloak/data
+    # - ../../services2/keycloak/import/esquire.json:/opt/keycloak/data/import/realm.json
     healthcheck:
       # The KC management interface on :9000 returns 404 for /health/ready; TCP probe on :8080 sidesteps it.
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080' 2>/dev/null"]
@@ -247,7 +253,7 @@ services:
       context: ../pacMan.lib
       dockerfile: Dockerfile.domain
       args:
-        BASE_IMAGE: esquire.biztree:native
+        BASE_IMAGE: esquire.biztree-mock
     image: esquire.biztree
     ports:
       - "3002:3002"
@@ -337,7 +343,7 @@ services:
       context: ../pacMan.lib
       dockerfile: Dockerfile.domain
       args:
-        BASE_IMAGE: esquire.enyman:native
+        BASE_IMAGE: esquire.enyman-mock
     image: esquire.enyman
     ports:
       - "3003:3003"
@@ -583,7 +589,7 @@ services:
       context: ../pacMan.lib
       dockerfile: Dockerfile.domain
       args:
-        BASE_IMAGE: esquire.aukeep:native
+        BASE_IMAGE: esquire.aukeep-mock
     image: esquire.aukeep
     ports:
       - "3007:3007"
@@ -647,7 +653,7 @@ services:
       context: ../pacMan.lib
       dockerfile: Dockerfile.domain
       args:
-        BASE_IMAGE: esquire.keysmith:native
+        BASE_IMAGE: esquire.keysmith-mock
     image: esquire.keysmith
     ports:
       - "3005:3005"
@@ -729,7 +735,7 @@ services:
       context: ../pacMan.lib
       dockerfile: Dockerfile.domain
       args:
-        BASE_IMAGE: esquire.kcmaster:native
+        BASE_IMAGE: esquire.kcmaster-mock
     image: esquire.kcmaster
     ports:
       - "3006:3006"
@@ -796,7 +802,7 @@ services:
       context: ../pacMan.lib
       dockerfile: Dockerfile.domain
       args:
-        BASE_IMAGE: esquire.gateway:native
+        BASE_IMAGE: esquire.gateway-mock
     image: esquire.gateway
     ports:
       - "7070:7070"

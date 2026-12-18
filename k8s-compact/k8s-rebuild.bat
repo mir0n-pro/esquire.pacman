@@ -91,7 +91,7 @@ exit /b 1
 rem One mvn pass for all Spring services from the parent pom.
 echo [mvn] building all Spring services...
 pushd ..
-call mvn -q -DskipTests clean package
+call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
 
@@ -99,13 +99,17 @@ rem === Infra image: esquire-postgres:17-2.0 (k8s-only). docker compose no longe
 rem     container was removed from compose (docker uses the external host pg18); the dockerized Postgres
 rem     is exclusively the k8s esquire-infra-postgres StatefulSet. Build it here so the image stays
 rem     available for k8s-up. Context = repo root (../..) so the Dockerfile can COPY db.seed2 + initdb. ===
-call :read_pin ..\..\services2\postgres\Dockerfile postgres
+rem call :read_pin ..\..\services2\postgres\Dockerfile postgres
+call :values_pin postgres
 if errorlevel 1 exit /b 1
 call :pin_have esquire-postgres
 if "!PIN_HAVE!"=="1" goto pg_pinned
-echo [docker] building infra image esquire-postgres (db.seed2 schema)...
-docker build %NOCACHE% -f ..\..\services2\postgres\Dockerfile -t esquire-postgres:17-2.0 -t esquire-postgres:!TS! ..\..
-if errorlevel 1 ( echo postgres image build failed & exit /b 1 )
+rem The infra image is built by services2 (T3); the build here is parked:
+rem echo [docker] building infra image esquire-postgres (db.seed2 schema)...
+rem docker build %NOCACHE% -f ..\..\services2\postgres\Dockerfile -t esquire-postgres:17-2.0 -t esquire-postgres:!TS! ..\..
+rem if errorlevel 1 ( echo postgres image build failed & exit /b 1 )
+echo esquire-postgres:!TS! not found: pull it with .github\scripts\pull-base-images.cmd, or build it in services2
+exit /b 1
 :pg_pinned
 rem STAMPED AND DELIVERED, like the broker below. Building :17 alone changed NOTHING: values\postgres.yaml
 rem carried a tag from an earlier stamp, so the chart kept pulling that older image and the SEED BAKED INTO
@@ -129,13 +133,17 @@ rem     quietly kept running the old image.
 rem     Stamped like the service images for the same reason they are: the chart's FIXED :6.1.4 tag hits the
 rem     kubelet digest cache, so after a rebuild the kubelet keeps serving the OLD 6.1.4 it already resolved.
 rem     A stale broker is silent -- the pod is Running, and only the missing scrape target gives it away. ===
-call :read_pin ..\..\services2\activemq\Dockerfile activemq
+rem call :read_pin ..\..\services2\activemq\Dockerfile activemq
+call :values_pin activemq
 if errorlevel 1 exit /b 1
 call :pin_have esquire-activemq
 if "!PIN_HAVE!"=="1" goto amq_pinned
-echo [docker] building infra image esquire-activemq (broker config + JMX exporter agent)...
-docker build %NOCACHE% -t esquire-activemq:6.1.4 -t esquire-activemq:!TS! ..\..\services2\activemq
-if errorlevel 1 ( echo activemq image build failed & exit /b 1 )
+rem The infra image is built by services2 (T3); the build here is parked:
+rem echo [docker] building infra image esquire-activemq (broker config + JMX exporter agent)...
+rem docker build %NOCACHE% -t esquire-activemq:6.1.4 -t esquire-activemq:!TS! ..\..\services2\activemq
+rem if errorlevel 1 ( echo activemq image build failed & exit /b 1 )
+echo esquire-activemq:!TS! not found: pull it with .github\scripts\pull-base-images.cmd, or build it in services2
+exit /b 1
 :amq_pinned
 call :patch_yaml activemq
 helm status esquire-infra-amq >nul 2>&1
@@ -156,13 +164,17 @@ rem     and that override is the only place the two lines differ.
 rem     Tagged with the release stamp for the same reason postgres and the broker are: a fixed tag hits the
 rem     kubelet digest cache and the pod keeps the image it already resolved. What the image IS stays
 rem     readable off its own labels, whatever the tag says. ===
-call :read_pin ..\..\services2\keycloak\Dockerfile.keycloak keycloak
+rem call :read_pin ..\..\services2\keycloak\Dockerfile.keycloak keycloak
+call :values_pin keycloak
 if errorlevel 1 exit /b 1
 call :pin_have esquire-keycloak
 if "!PIN_HAVE!"=="1" goto kc_pinned
-echo [docker] building infra image esquire-keycloak (theme + realm import)...
-docker build %NOCACHE% -f ..\..\services2\keycloak\Dockerfile.keycloak -t esquire-keycloak:!TS! ..\..\services2\keycloak
-if errorlevel 1 ( echo keycloak image build failed & exit /b 1 )
+rem The infra image is built by services2 (T3); the build here is parked:
+rem echo [docker] building infra image esquire-keycloak (theme + realm import)...
+rem docker build %NOCACHE% -f ..\..\services2\keycloak\Dockerfile.keycloak -t esquire-keycloak:!TS! ..\..\services2\keycloak
+rem if errorlevel 1 ( echo keycloak image build failed & exit /b 1 )
+echo esquire-keycloak:!TS! not found: pull it with .github\scripts\pull-base-images.cmd, or build it in services2
+exit /b 1
 :kc_pinned
 call :patch_yaml keycloak
 helm status esquire-infra-kc >nul 2>&1
@@ -234,12 +246,12 @@ rem   SVC = lowercase service name (matches image suffix and helm release suffix
 rem When called from target_all, mvn already built all jars.
 rem When called directly (single-target), mvn the specific module first.
 set "IMG=%SVC%"
-rem A native service is built from services2 (its native image, tagged :native), then the domain goes on top
-rem (pacMan.lib\Dockerfile.domain); a domain service is built here as it is.
+rem A native service is the services2 image esquire.<svc>-mock with the domain on top (pacMan.lib\Dockerfile.domain);
+rem a domain service is built here as it is.
 set "NATIVE="
 for %%n in (gateward mesnie aukeep) do if /i "%SVC%"=="%%n" set "NATIVE=1"
 set "MODS=%DIR%"
-if defined NATIVE set "MODS=..\services2\%DIR%,pacMan.lib"
+if defined NATIVE set "MODS=pacMan.lib"
 if /i "%TARGET%" neq "all" (
   echo [mvn] building %DIR%...
   pushd ..
@@ -302,6 +314,15 @@ if "!TS!"=="" ( echo [pin] ERROR %2: %1 declares no ARG PIN & exit /b 1 )
 echo [pin]    %2: pin=!TS!
 exit /b 0
 
+:values_pin
+rem Subroutine: the infra tag this repository deploys, from its own values\%1.yaml.  %1 = values name
+rem The tag is the pin services2 gave the image; it is raised here by hand, with esquire.version.
+set "TS="
+for /f "tokens=2 delims=: " %%v in ('findstr /r /c:"^  tag:" values\%1.yaml') do set "TS=%%~v"
+if "!TS!"=="" ( echo [pin] ERROR %1: values\%1.yaml names no image tag & exit /b 1 )
+echo [pin]    %1: tag=!TS!
+exit /b 0
+
 :pin_have
 rem Subroutine: is this pin already built?  %1 = image name  ->  PIN_HAVE=1 when the tag is here.
 rem
@@ -323,11 +344,10 @@ powershell -nop -c "(Get-Content -Raw values\%1.yaml) -replace '(?m)^(\s*tag:\s*
 exit /b 0
 
 :build_native
-echo [docker] building esquire.%IMG%:native from services2/%DIR%/...
-docker build %NOCACHE% -t esquire.%IMG%:native ..\..\services2\%DIR%
-if errorlevel 1 ( echo docker build failed for %DIR% & exit /b 1 )
-echo [docker] building esquire.%IMG% with the domain...
-docker build %NOCACHE% -f ..\pacMan.lib\Dockerfile.domain --build-arg BASE_IMAGE=esquire.%IMG%:native -t esquire.%IMG%:latest ..\pacMan.lib
+docker image inspect esquire.%IMG%-mock >nul 2>&1
+if errorlevel 1 ( echo esquire.%IMG%-mock not found: build it in services2 first, with its compose-rebuild or k8s-rebuild & exit /b 1 )
+echo [docker] building esquire.%IMG% with the domain on esquire.%IMG%-mock...
+docker build %NOCACHE% -f ..\pacMan.lib\Dockerfile.domain --build-arg BASE_IMAGE=esquire.%IMG%-mock -t esquire.%IMG%:latest ..\pacMan.lib
 if errorlevel 1 ( echo docker build failed for %IMG% & exit /b 1 )
 exit /b 0
 

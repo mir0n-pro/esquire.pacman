@@ -1,6 +1,21 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.6-2612.1723  v2.0.6 -- T3: pacman builds on the published esquire.services, not on its source
+    :Config:      the native images are built on the esquire.services images esquire.<svc>-mock; the version is
+                  esquire.version in the pom
+    :Config:      the infra images are no longer built here; the builds are kept as comments
+    :Config:      the build no longer includes services2: pacman has its own parent, and esquire-common comes from
+                  GitHub Packages
+    :Config:      the infra tags are pacman's own (k8s-compact values); keycloak takes the realm built into its
+                  image
+    :Config:      a CI workflow builds and tests every push; Deploy local pulls the esquire.services images from
+                  GHCR, then deploys to docker and local k8s on a pending push
+    Components:   pacMan,
+                  paacMan,
+                  blinkyPostern,
+                  blinky,
+
 v2.0.6-2612.1702  v2.0.6 -- T2: pacman deploys the pacMan domain
     :Feature:     a native service runs the domain: its image from esquire.services, with the pacMan.lib jar on top
                   (pacMan.lib/Dockerfile.domain)

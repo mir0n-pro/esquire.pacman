@@ -21,9 +21,9 @@ rem Flags (must come AFTER the target):
 rem   --no-cache                           pass --no-cache to docker compose build
 rem
 rem How it builds:
-rem   - A native service (gateway, biztree, enyman, keysmith, kcmaster, aukeep) is built from services2 (the
-rem     sibling folder) as its native image, tagged :native; the domain goes on top of it here, from the
-rem     omnibus compose.yaml (pacMan.lib\Dockerfile.domain).
+rem   - A native service (gateway, biztree, enyman, keysmith, kcmaster, aukeep) is the services2 image
+rem     esquire.<svc>-mock with the domain on top, built here from the omnibus compose.yaml
+rem     (pacMan.lib\Dockerfile.domain). The -mock image is not built here: services2 builds it.
 rem   - A domain service (pacman, paacman, blinky-postern) is built from its OWN compose.yaml at pacman/<svc>/.
 rem   - backend and frontend are built from here, their contexts pointing at explorer2.
 rem   - The infra images (postgres, activemq, keycloak) are built from services2.
@@ -82,8 +82,7 @@ if defined O11Y_FULL (
 if /i "%TARGET%"=="all"      goto target_all
 if /i "%TARGET%"=="backend"  goto target_backend
 if /i "%TARGET%"=="frontend" goto target_frontend
-rem A native service is built in services2 (its image, tagged :native) and gets the domain on top here;
-rem a domain service is built here as it is.
+rem A native service gets the domain on top of its services2 -mock image; a domain service is built here as it is.
 if /i "%TARGET%"=="gateway"  ( set "DIR=gateway"&set "SVC=gateway"&goto target_native )
 if /i "%TARGET%"=="biztree"  ( set "DIR=bizTree"&set "SVC=biztree"&goto target_native )
 if /i "%TARGET%"=="enyman"   ( set "DIR=enyMan"&set "SVC=enyman"&goto target_native )
@@ -99,9 +98,9 @@ echo Valid: all ^| backend ^| frontend ^| gateway ^| biztree ^| enyman ^| pacman
 exit /b 1
 
 :target_all
-echo [mvn] building all Spring services...
+echo [mvn] building pacMan.lib and the domain services...
 pushd ..
-call mvn -q -DskipTests clean package
+call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
 set "DIR=gateway"  & set "SVC=gateway"  & call :build_native
@@ -131,9 +130,10 @@ if errorlevel 1 ( echo frontend build failed & exit /b 1 )
 rem The broker image carries our own activemq.xml AND the JMX exporter agent, so it must be rebuilt like any
 rem other. It never was: `docker compose up -d` below does NOT rebuild on a Dockerfile change, so before this
 rem line a broker change simply never reached the running stack.
-echo [docker] rebuilding activemq (broker config + JMX exporter agent)...
-docker compose build %NOCACHE% activemq
-if errorlevel 1 ( echo activemq build failed & exit /b 1 )
+rem The infra image is built by services2 (T3); the build here is parked:
+rem echo [docker] rebuilding activemq (broker config + JMX exporter agent)...
+rem docker compose build %NOCACHE% activemq
+rem if errorlevel 1 ( echo activemq build failed & exit /b 1 )
 echo [docker] recreating all containers...
 docker compose %O11Y% up -d --force-recreate
 if errorlevel 1 ( echo bring-up failed & exit /b 1 )
@@ -152,9 +152,9 @@ if errorlevel 1 ( echo bring-up failed & exit /b 1 )
 goto end
 
 :target_native
-echo [mvn] building %DIR% and pacMan.lib...
+echo [mvn] building pacMan.lib...
 pushd ..
-call mvn -q -DskipTests -pl ..\services2\%DIR%,pacMan.lib -am package
+call mvn -q -DskipTests -pl pacMan.lib -am package
 if errorlevel 1 ( popd & echo mvn failed for %DIR% & exit /b 1 )
 popd
 call :build_native
@@ -164,12 +164,10 @@ if errorlevel 1 ( echo bring-up failed & exit /b 1 )
 goto end
 
 :build_native
-rem Subroutine: the native image from services2 (tagged :native), then the domain on top of it (compose.yaml:
-rem pacMan.lib\Dockerfile.domain puts the pacMan.lib jar in the folder the service reads at start).
-rem Caller sets DIR (camelCase, the services2 module) and SVC (the compose service).
-echo [docker] building %SVC%:native from services2/%DIR%/...
-docker build %NOCACHE% -t esquire.%SVC%:native ..\..\services2\%DIR%
-if errorlevel 1 ( echo docker build failed for %DIR% & exit /b 1 )
+rem Subroutine: the domain on top of the services2 image esquire.<svc>-mock (compose.yaml: pacMan.lib\Dockerfile.domain
+rem puts the pacMan.lib jar in the folder the service reads at start). Caller sets SVC (the compose service).
+docker image inspect esquire.%SVC%-mock >nul 2>&1
+if errorlevel 1 ( echo esquire.%SVC%-mock not found: build it in services2 first, with its compose-rebuild or k8s-rebuild & exit /b 1 )
 echo [docker] building %SVC% with the domain...
 docker compose build %NOCACHE% %SVC%
 if errorlevel 1 ( echo docker build failed for %SVC% & exit /b 1 )
