@@ -48,10 +48,10 @@ jobs:
       #     ref: ${{ steps.refs.outputs.services2 }}
       #     path: services2
 
-      - name: Set up JDK 24 (Temurin) + Maven cache
+      - name: Set up JDK 24 (Corretto) + Maven cache
         uses: actions/setup-java@v5
         with:
-          distribution: temurin
+          distribution: corretto
           java-version: "24"
           cache: maven
 

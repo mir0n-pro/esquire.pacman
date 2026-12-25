@@ -24,7 +24,7 @@
     <url/>
     
     <name>paacMan</name>
-    <description>Esquire paacMan (PersonalAccountManager) Microservice</description>
+    <description>Esquire paacMan (Primitive Accounting Manager) Microservice</description>
 
     <dependencies>
         <dependency>

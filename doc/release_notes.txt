@@ -1,6 +1,11 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.6-2612.2421  v2.0.6 -- T5: the README tells what is here and how to build it
+    :Refactoring: the hauberk reads the entity id of a tree node as a string
+    :Doc:         README.md
+    Components:   hauberk
+
 v2.0.6-2612.1723  v2.0.6 -- T3: pacman builds on the published esquire.services, not on its source
     :Config:      the native images are built on the esquire.services images esquire.<svc>-mock; the version is
                   esquire.version in the pom

@@ -16,9 +16,14 @@ The example is small on purpose. It is not an accounting product.
 | Project | Description |
 |---|---|
 | [pacMan.lib](pacMan.lib) | The library the Esquire services load: the account, its queries, and its audit |
+| [pacMan](pacMan) | The account service over HTTP |
+| [paacMan](paacMan) | The same account service over the message bus |
+| [blinkyPostern](blinkyPostern) | The gate of the blinky application: money commands over a WebSocket |
+| [blinky](blinky) | The blinky application: a Java client of that socket, and its command line |
+| [hauberk](hauberk) | The load tests, with the accounts |
 
-For v2.0.5 the library is the only project here. The two account services, `pacMan` and `paacMan`, and their deployment
-files are still in [esquire.services](https://github.com/mir0n-pro/esquire.services). They are planned to move here.
+The deployments of the whole system, Esquire with pacMan, are here too: `compose` and `compose-compact` for docker, and
+`k8s`, `k8s-compact`, `k8s-oci`, and `k8s-oci-compact` for Kubernetes.
 
 ### What is in the library
 
@@ -48,26 +53,20 @@ The service does not start if the two do not match.
 
 ## Installation
 
-**The Esquire services build this project themselves.** Their `pom.xml` lists `../pacman` as a module. Clone this
-repository next to `esquire.services`, into a folder named `pacman`, and build the services.
-
-To build it alone: Java 24 and Maven. The library is built on Esquire's common library (`esquire-common`) and on
-[Herald](https://github.com/mir0n-pro/herald)'s keep (`herald-datakeep`). Both must be in the local Maven repository
-first.
-
-`esquire-common` is not published. Build it from `esquire.services`, in that repository's folder:
-
-```
-mvn -pl common -am install
-```
-
-Then, in this folder:
+**The jars.** You need Java 24 and Maven. pacMan is built on three products: Esquire's common library
+(`esquire-common`), [Herald](https://github.com/mir0n-pro/herald), and
+[Armoury](https://github.com/mir0n-pro/armoury). Maven takes them from GitHub Packages. GitHub asks for a token there,
+also for a public package, so your Maven settings need a `<server>` for each of the three: `armoury`, `herald`, and
+`esquire`. A jar that is in your local Maven repository already is used first.
 
 ```
 mvn clean install
 ```
 
-This builds one jar: `pro.mir0n.esquire:esquire-pacman-lib:2.0.5`.
+**The images.** The Esquire services are not built here. The library is added to their images,
+`esquire.<service>-mock`, which are built in [esquire.services](https://github.com/mir0n-pro/esquire.services). When
+they are there, `build.all.bat` builds the jars, puts the domain on the images, and builds the account services. It
+builds the frontend too, from the folder `explorer2` next to this one.
 
 ---
 
