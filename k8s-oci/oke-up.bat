@@ -29,15 +29,19 @@ if "%mir0n_pwd%"=="" (
 )
 
 rem Release image tag pushed to GHCR (multi-arch amd64+arm64 via ghcr-push.bat).
-rem Applied to postgres + the 6 services + backend + activemq (all pushed at the release
-rem tag by ghcr-push.bat). Only KC keeps its own pinned tag in values\keycloak.yaml
-rem (hand-rolled -- changes only when the baked realm/theme changes; bump it there).
+rem Applied to the services and the backend; the infra images have their own tag, below.
 if "%image_tag%"=="" (
   echo ERROR: image_tag env var not set. Set the release tag pushed to GHCR:
   echo   set image_tag=^<vMajor.Minor.Micro-YYMM.DDHH^>
   exit /b 1
 )
 set IMAGE_TAG=%image_tag%
+
+rem postgres, activemq and keycloak are published by services2, at esquire.version in pacman's pom, and not at
+rem the release tag.
+set "INFRA_TAG="
+for /f %%v in ('powershell -nop -c "([xml](Get-Content '..\pom.xml')).project.properties.'esquire.version'"') do set "INFRA_TAG=v%%v"
+if "%INFRA_TAG%"=="" ( echo ERROR: could not read esquire.version from ..\pom.xml. & exit /b 1 )
 
 rem esq-angular client secret. Defaults to the realm-import value (same one
 rem compose.yaml and k8s-up.bat already use as a literal). Override the env
@@ -79,18 +83,18 @@ rem === Infra ===
 echo --- Installing postgres...
 call helm upgrade --install esquire-infra %CHARTS%\infra\postgres ^
   -f values\postgres.yaml ^
-  --set image.tag=%IMAGE_TAG% ^
+  --set image.tag=%INFRA_TAG% ^
   --set db.password=%PG_PW% || exit /b 1
 
 echo --- Installing activemq...
 call helm upgrade --install esquire-infra-amq %CHARTS%\infra\activemq ^
   -f values\activemq.yaml ^
-  --set image.tag=%IMAGE_TAG% || exit /b 1
+  --set image.tag=%INFRA_TAG% || exit /b 1
 
 echo --- Installing keycloak...
 call helm upgrade --install esquire-infra-kc %CHARTS%\infra\keycloak ^
   -f values\keycloak.yaml ^
-  --set image.tag=%IMAGE_TAG% ^
+  --set image.tag=%INFRA_TAG% ^
   --set keycloak.adminPassword=%KC_PW% || exit /b 1
 
 rem The BFF session store, pinned to the infra node (values\redis.yaml). It is what lets the BFF run

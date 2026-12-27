@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ===========================================================================
-# Esquire services -- deploy the SUPER-COMPACT stack to OKE.
+# Esquire pacman -- deploy the SUPER-COMPACT stack to OKE.
 #
 # OKE runs super-compact and nothing else (2026-08-19): five application processes --
 # Mesnie (enyMan + keySmith + the identity work), gateWard (the gate + the bizTree cache),
@@ -12,6 +12,9 @@
 # Linux runner: `helm upgrade --install` each chart with the OKE values overlay,
 # the freshly-pushed GHCR image tag, and the prod secrets from the Environment.
 #
+# Two image tags: the application images at IMAGE_TAG, as pacman pushed them this run; postgres, keycloak
+# and activemq at esquire.version of pacman's pom, as services2 published them.
+#
 # Reuses (single source of deploy logic, like phase 2):
 #   k8s-compact/charts/*          -- the same charts as local compact (image repo/tag/policy overridable)
 #   k8s-oci-compact/values/*.yaml -- the OKE overlays (GHCR repo, pullPolicy Always, audit-off)
@@ -21,7 +24,7 @@
 # Topology note: OKE runs with audit OFF (free-tier demo). The app producers stay
 # OFF (the OKE values point the audit ref at audit-off), so there is NO auKeep pod
 # and no audit bus traffic. The option-(a) DB-trigger DDL is baked into the
-# esquire-postgres image (db.seed2/postgres/triggers) but is an OPT-IN overlay -- it
+# esquire-postgres image but is an OPT-IN overlay -- it
 # is NOT applied by this deploy, so OKE writes no *_log rows unless applied by hand
 # (\i ../triggers/all.sql). See Esquire.Q&A.md ("no audit on OKE"). Baked = available,
 # not active.
@@ -80,6 +83,11 @@ note_fallback BFF_SESSION_SECRET    "$BFF_SESSION_SECRET"    "esq-bff-session-se
 echo "[ok] KCMASTER_ADMIN_SECRET taken from the environment"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ESQVER="v$(sed -n 's:.*<esquire.version>\(.*\)</esquire.version>.*:\1:p' "${HERE}/../../pom.xml" | head -1)"
+if [ "${ESQVER}" = "v" ]; then
+  echo "ERROR: could not read esquire.version from pom.xml" >&2
+  exit 1
+fi
 CHARTS="$(cd "${HERE}/../../k8s-compact/charts" && pwd)"
 OCIVALS="$(cd "${HERE}/../../k8s-oci-compact/values" && pwd)"
 INGRESS="${HERE}/../../k8s-oci-compact/cluster/ingress.yaml"
@@ -91,7 +99,7 @@ case "${CTX}" in
     echo "ERROR: kubectl context '${CTX}' looks LOCAL -- refusing to run the OKE deploy." >&2
     exit 1 ;;
 esac
-echo "=== deploying to context: ${CTX}   image tag: ${IMAGE_TAG} ==="
+echo "=== deploying to context: ${CTX}   image tag: ${IMAGE_TAG}   infra tag: ${ESQVER} ==="
 
 # --- Drop the shape this one replaces. One cluster, one shape: a classic release left running is how
 #     a cluster ends up serving from two shapes at once, and the Always-Free tier has no room for both.
@@ -103,10 +111,9 @@ for rel in esquire-gateway esquire-biztree esquire-enyman esquire-keysmith esqui
   fi
 done
 
-# --- Infra (postgres / activemq / keycloak). All three are built + pushed per release by oke-build-push.sh
-#     (postgres bakes the db.seed schema; keycloak bakes the esquire theme + realm import; activemq bakes
-#     activemq.xml + the JMX agent), so passing the per-release IMAGE_TAG changes their spec EVERY run and
-#     helm re-rolls them. RE-ROLLING THE BROKER IS WHAT BREAKS DEPLOYS: a broker bounce drops every app pod's
+# --- Infra (postgres / activemq / keycloak), as services2 published them at esquire.version. A new
+#     version changes the tag, so an upgrade would roll them on a release that changed nothing in them.
+#     RE-ROLLING THE BROKER IS WHAT BREAKS DEPLOYS: a broker bounce drops every app pod's
 #     messaging bus, and the services do NOT self-heal from it -- so a mid-deploy broker roll leaves the
 #     not-yet-rolled services wedged (readiness 503), and an unready current-revision pod STALLS its
 #     StatefulSet rollout (the "biztree 1/2 context deadline exceeded" failure).
@@ -130,16 +137,16 @@ infra() {  # release  chart  [helm args...]
 
 infra esquire-infra "${CHARTS}/infra/postgres" \
   -f "${OCIVALS}/postgres.yaml" \
-  --set image.tag="${IMAGE_TAG}" \
+  --set image.tag="${ESQVER}" \
   --set db.password="${MIR0N_PWD}" --wait --timeout 5m
 
 infra esquire-infra-amq "${CHARTS}/infra/activemq" \
   -f "${OCIVALS}/activemq.yaml" \
-  --set image.tag="${IMAGE_TAG}" --wait --timeout 5m
+  --set image.tag="${ESQVER}" --wait --timeout 5m
 
 infra esquire-infra-kc "${CHARTS}/infra/keycloak" \
   -f "${OCIVALS}/keycloak.yaml" \
-  --set image.tag="${IMAGE_TAG}" \
+  --set image.tag="${ESQVER}" \
   --set keycloak.adminPassword="${MIR0N_PWD}" --wait --timeout 6m
 
 # --- Redis: the BFF shared session store, pinned to the infra node. It is what lets the BFF run TWO
