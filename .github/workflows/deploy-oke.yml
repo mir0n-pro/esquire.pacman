@@ -92,9 +92,10 @@ jobs:
           path: pacman
 
       # The explorer carries a same-named sprint branch when the sprint touches it, and none when it does
-      # not. Resolve the ref BEFORE checking it out, so a workflow_dispatch against pending-* picks the sprint
-      # work up, while a merged PR (whose ref_name is the PR merge ref, not a branch name) matches nothing and
-      # lands on develop2, its 2.0 line: by then the explorer is merged.
+      # not. A workflow_dispatch against pending-* picks the sprint work up; everything else lands on develop2,
+      # the 2.0 line of the explorer.
+      #xxx: only a pending-* name is looked up. A merged PR arrives with ref_name = develop, and so does a dispatch
+      # on develop: the explorer has a develop too, and that is its 1.2 line
       - name: Resolve the explorer ref
         id: refs
         run: |
@@ -107,6 +108,7 @@ jobs:
 
           explorer=""
           for cand in "$ref" "$alt"; do
+            case "$cand" in pending-*) ;; *) continue ;; esac
             if [ -z "$explorer" ] && git ls-remote --heads --exit-code https://github.com/mir0n-pro/esquire.explorer "refs/heads/$cand" >/dev/null 2>&1; then
               explorer="$cand"
             fi
