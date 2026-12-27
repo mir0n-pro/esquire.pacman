@@ -68,13 +68,18 @@ mvn clean install
 they are there, `build.all.bat` builds the jars, puts the domain on the images, and builds the account services. It
 builds the frontend too, from the folder `explorer2` next to this one.
 
+**The pipeline.** Every push builds and tests the domain. A push to a sprint branch brings the whole system up on a local
+machine and runs the browser tests. A merge into `develop` deploys it to the public site, after a person approves.
+[The CI/CD page](https://github.com/mir0n-pro/esquire.services/blob/develop2/doc/Esquire.GitHubActions.md) of
+esquire.services describes all of it.
+
 ---
 
 ## Release History
 
 **[release_notes.txt](doc/release_notes.txt)**: the release notes, newest first.
 
-**[report_v2.0.5.md](doc/reports/report_v2.0.5.md)**: the report of this release.
+**[report_v2.0.6.md](doc/reports/report_v2.0.6.md)**: the report of this release.
 
 ---
 

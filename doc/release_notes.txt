@@ -1,6 +1,13 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.6-2612.2621  v2.0.6 -- T7: the deployment to OKE; finalization
+    :Config:      Deploy OKE: a merged pending pull request builds the images, deploys to OKE after an approval, and runs
+                  the e2e and smoke tests on the public site
+    :Config:      OKE takes the infra images of esquire.services at esquire.version
+    :Config:      the postgres image pin moves to v2.0.6-2612.2621
+    :Doc:         README.md
+
 v2.0.6-2612.2614  v2.0.6 -- T5: the tests drive every operation, the socket and the failures
     :Feature:     o11y-test drives every business operation, the socket, the standby pacMan and three failures: the
                   broker down, a failed move, a refused move
