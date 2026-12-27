@@ -45,10 +45,10 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <revision>2.0.6</revision>
+        <revision>2.0.7</revision>
 
         <!-- the products pacMan sits on: Esquire's common library and Herald's keep -->
-        <esquire.version>2.0.6</esquire.version>
+        <esquire.version>2.0.7</esquire.version>
         <herald.version>2.0.2</herald.version>
 
         <!-- library versions -->

@@ -10,6 +10,8 @@
  *                   EsqAcctJpa, the audit key account; insert(), children() and treeNodes() call the service's
  *                   named queries
  * 12/13/2026 mir0n  v2.0.5 -- queries(): biz, the folder of its query files in this library
+ * 12/27/2026 mir0n  v2.0.7 -- encodeStatus(): locked is 2, closed is 1; every other kind goes to the default of
+ *                   IEsqBiz
  */
 
 package pro.mir0n.esquire.pacMan;
@@ -36,6 +38,11 @@ public class PacBiz implements IEsqBiz {
     private static final String QUERIES        = "biz";
 
     static final String AUDIT_KEY = "account";
+
+    private static final String LOCKED = "L";
+    private static final String CLOSED = "C";
+
+    static final int STATUS_LOCKED = 2;
 
     private volatile EntityManager em;
 
@@ -111,6 +118,21 @@ public class PacBiz implements IEsqBiz {
     @SuppressWarnings("unchecked")
     public List<? extends IEsqBizNode> treeNodes() {
         return em.createNamedQuery(QUERY_TREE).getResultList();
+    }
+
+    @Override
+    public int encodeStatus(int kind, String status) {
+        int ret = STATUS_OK;
+        if (isMine(kind)) {
+            if (LOCKED.equals(status)) {
+                ret = STATUS_LOCKED;
+            } else if (CLOSED.equals(status)) {
+                ret = STATUS_DELETED;
+            }
+        } else {
+            ret = IEsqBiz.super.encodeStatus(kind, status);
+        }
+        return ret;
     }
 
     @Override

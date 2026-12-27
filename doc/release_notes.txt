@@ -1,6 +1,10 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.7-2612.2714  v2.0.7 -- T2: the statuses of an account
+    :Feature:     pacMan says which status the tree shows for an account: locked, or closed
+    Components:   pacMan.lib
+
 v2.0.6-2612.2621  v2.0.6 -- T7: the deployment to OKE; finalization
     :Config:      Deploy OKE: a merged pending pull request builds the images, deploys to OKE after an approval, and runs
                   the e2e and smoke tests on the public site

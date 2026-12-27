@@ -58,6 +58,28 @@ class PacBizTest {
     }
 
     @Test
+    @DisplayName("encodeStatus: the letters of an account, for every account kind")
+    void encodeStatus_account() {
+        PacBiz biz = new PacBiz();
+        for (int kind : new int[]{PacKinds.KIND_CL_ACCT, PacKinds.KIND_MR_ACCT, PacKinds.KIND_P_ACCT}) {
+            assertThat(biz.encodeStatus(kind, "O")).isEqualTo(0);
+            assertThat(biz.encodeStatus(kind, "L")).isEqualTo(2);
+            assertThat(biz.encodeStatus(kind, "C")).isEqualTo(1);
+            assertThat(biz.encodeStatus(kind, "Y")).isEqualTo(0);
+            assertThat(biz.encodeStatus(kind, null)).isEqualTo(0);
+        }
+    }
+
+    @Test
+    @DisplayName("encodeStatus: a user goes to the default, the letters of an account mean nothing there")
+    void encodeStatus_user_isTheDefault() {
+        PacBiz biz = new PacBiz();
+        assertThat(biz.encodeStatus(34, "Y")).isEqualTo(1);
+        assertThat(biz.encodeStatus(34, "C")).isEqualTo(0);
+        assertThat(biz.encodeStatus(34, "L")).isEqualTo(0);
+    }
+
+    @Test
     @DisplayName("auditKey: the account's statement for its own family, null for another")
     void auditKey_ownFamilyOnly() {
         assertThat(new PacBiz().auditKey("acct")).isEqualTo("account");

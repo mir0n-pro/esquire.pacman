@@ -1,5 +1,9 @@
 Esquire pacMan.lib library
 
+12/27/2026 mir0n  v2.0.7 -- T2: the statuses of an account
+PacBiz
+  - v2.0.7 -- encodeStatus(): locked is 2, closed is 1; every other kind goes to the default of IEsqBiz
+
 12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
 PacKeepDirector  (new)
   - v2.0.5 -- created: the keep director of pacMan and paacMan: the SQL group audit, the kinds of the family
