@@ -14,12 +14,14 @@
  * 11/29/2026 mir0n  v2.0.4 -- cancelled(span): a command its socket closed under tags esq.status=cancelled and ends
  *                   its span, nothing counted; openSockets() out; SocketCommand from blinkyPostern.dto
  * 12/11/2026 mir0n  v2.0.5 -- tokenSpan(): the span of a token frame, 'postern token', tag esq.op=token
+ * 12/25/2026 mir0n  v2.0.6 -- esq.postern.outer is recorded in the scope of the command's span
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
 import pro.mir0n.esquire.blinkyPostern.dto.SocketCommand;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import pro.mir0n.o11y.Gauges;
@@ -84,11 +86,23 @@ public class PosternMeters {
         long elapsed = System.currentTimeMillis() - frameInMs;
         if (registry != null) {
             registry.counter("esq.postern.commands.total", "op", op, "status", String.valueOf(status)).increment();
-            registry.timer("esq.postern.outer", "op", op).record(elapsed, TimeUnit.MILLISECONDS);
+            recordInSpan(registry.timer("esq.postern.outer", "op", op), elapsed, span);
         }
         if (span != null) {
             span.tag("esq.status", String.valueOf(status));
             span.end();
+        }
+    }
+
+    //xxx: a sample gets its trace id from the CURRENT span, and here none is current: recorded without the scope,
+    // the timer has no trace links in Grafana
+    private void recordInSpan(Timer timer, long millis, Span span) {
+        if (tracer != null && span != null) {
+            try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
+                timer.record(millis, TimeUnit.MILLISECONDS);
+            }
+        } else {
+            timer.record(millis, TimeUnit.MILLISECONDS);
         }
     }
 

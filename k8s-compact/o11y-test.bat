@@ -45,11 +45,25 @@ if "%ESQ_USER%"=="" (
     exit /b 2
 )
 
+rem THE FULL RUN: o11y-full.py drives what o11y-drive.py cannot, and a meter that stays empty is then a FAIL.
+set O11Y_FULL=1
+set HAUBERK_CONFIG=hauberk-k8s-compact.properties
+for /f %%i in ('python -c "import time; print(int(time.time()))"') do set O11Y_SINCE=%%i
+
 echo.
 echo === STEP 1/3 -- DRIVE (make the fleet emit) ===
 python ..\test\o11y\o11y-drive.py
 if errorlevel 1 (
     echo [o11y-test] the driver failed -- verifying now would only report an idle stack.
+    exit /b 1
+)
+
+echo.
+echo === STEP 1b/3 -- THE FULL DRIVE (every operation, the socket, the failures) ===
+rem It restarts services and stops the broker for a moment, and puts everything back.
+python ..\test\o11y\o11y-full.py
+if errorlevel 1 (
+    echo [o11y-test] the full drive failed -- see its steps above.
     exit /b 1
 )
 
@@ -67,6 +81,7 @@ set RC=%ERRORLEVEL%
 echo.
 echo === STEP 3/3 -- THE WHOLE INVENTORY, item by item ===
 python ..\test\o11y\o11y-inventory.py --report --profile compact
+if errorlevel 1 set RC=1
 
 echo.
 if "%RC%"=="0" (

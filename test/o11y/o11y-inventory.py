@@ -27,6 +27,8 @@
 # 11/29/2026 mir0n  v2.0.4 -- CALL_PATTERNS: new ClaimsCache( -- a counter under the name its service passes
 # 12/17/2026 mir0n  v2.0.6 -- CODE_TREES: the code scans (poms, sources, application.yml, tests, deployable) read
 #                   this tree and the sibling services2
+# 12/25/2026 mir0n  v2.0.6 -- the full run (O11Y_FULL, O11Y_SINCE): a meter is looked for over the whole run, and one
+#                   that is not proven ends the script with an error
 """
 The Esquire o11y ASSET INVENTORY -- one row per signal we collect, with its coverage.
 
@@ -424,6 +426,7 @@ DEP_PREFIXES = tuple(DEP_FAMILIES)
 PROM_URL = os.environ.get("PROM_URL", "http://localhost:9090").rstrip("/")
 LOKI_URL = os.environ.get("LOKI_URL", "http://localhost:3100").rstrip("/")
 LOKI_JOB = os.environ.get("LOKI_JOB", "esq-docker")
+SINCE = int(os.environ.get("O11Y_SINCE", "0") or 0)      # as in o11y-verify.py: the full run restarts services
 
 
 def _read(path):
@@ -909,7 +912,10 @@ def probe_live(rows):
                 found = bool(res) and float(res[0]["value"][1]) > 0
             else:
                 base = signal.replace(".", "_")
-                q = 'count({__name__=~"%s(_.*)?"})' % base
+                sel = '{__name__=~"%s(_.*)?"}' % base
+                if SINCE:
+                    sel = "last_over_time(%s[%ds])" % (sel, max(60, int(time.time()) - SINCE))
+                q = "count(%s)" % sel
                 res = _http_json(PROM_URL + "/api/v1/query?query=" + urllib.parse.quote(q))["data"]["result"]
                 found = bool(res) and float(res[0]["value"][1]) > 0
         except Exception:
@@ -1250,6 +1256,8 @@ def main():
                 print("  %d %s" % (tally[key], key))
         print("  %d passed (%.0fs)" % (tally["passed"], time.time() - started))
         print()
+        if os.environ.get("O11Y_FULL") == "1" and tally["not proven"]:
+            sys.exit(1)
         return
 
     if args.gaps:

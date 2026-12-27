@@ -1,5 +1,9 @@
 Esquire blinkyPostern Microservice
 
+12/26/2026 mir0n  v2.0.6 -- T5: the tests drive every operation, the socket and the failures
+socket.PosternMeters
+  - v2.0.6 -- esq.postern.outer is recorded in the scope of the command's span
+
 12/11/2026 mir0n  v2.0.5 -- T7: the socket sign-in before the upgrade, the token frame, the client certificate sign-in
 BlinkyPosternConfig
   - v2.0.5 -- posternSignInCheck() and posternSignInFilter() beans; posternSocketHandler() takes the

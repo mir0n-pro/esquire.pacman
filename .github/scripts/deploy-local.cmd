@@ -17,9 +17,14 @@ rem
 rem It then UNINSTALLS the releases belonging to the other topology. Without that
 rem both shapes run at once on one bus and one database: Mesnie and enyMan/keySmith
 rem/kcMaster all subscribed to the entity-broadcast topic, with nothing failing to
-rem say so. The releases the two shapes SHARE (pacman, paacman, blinky-postern, aukeep,
-rem backend and the infra) keep their names in both trees, so the up-script simply
-rem upgrades them into the chosen shape -- only the shape-specific ones have to go.
+rem say so. The releases the two shapes SHARE (pacman, paacman, aukeep, backend and
+rem the infra) keep their names in both trees, so the up-script simply upgrades them
+rem into the chosen shape -- only the shape-specific ones have to go.
+rem
+rem blinky-postern is shared too, but it cannot be upgraded across shapes: the two
+rem charts name its ingress differently on the SAME host and path, and nginx refuses
+rem the second one while the first is there. So the other shape's postern goes first,
+rem told apart by the name of its statefulset.
 rem
 rem Each stack's own *.bat stays the SINGLE SOURCE of its deploy logic:
 rem   k8s-rebuild.bat all  -- mvn package + docker build + stamp every image (the
@@ -60,6 +65,7 @@ if /i "%TOPOLOGY%"=="compact" goto compact
 echo --- [deploy-local] removing compact-only releases...
 call :drop esquire-mesnie
 call :drop esquire-gateward
+call :drop_postern esquire-blinky-postern
 echo === [deploy-local] build + stamp all images (CLASSIC) ===
 call "%HERE%..\..\k8s\k8s-rebuild.bat" all
 if errorlevel 1 ( echo k8s-rebuild [classic] failed & exit /b 1 )
@@ -75,6 +81,7 @@ call :drop esquire-keysmith
 call :drop esquire-kcmaster
 call :drop esquire-gateway
 call :drop esquire-biztree
+call :drop_postern esquire-blinky-postern-blinky-postern
 echo === [deploy-local] build + stamp all images (COMPACT) ===
 call "%HERE%..\..\k8s-compact\k8s-rebuild.bat" all
 if errorlevel 1 ( echo k8s-rebuild [compact] failed & exit /b 1 )
@@ -94,4 +101,11 @@ helm status %1 >nul 2>&1
 if errorlevel 1 exit /b 0
 echo     removing %1 (belongs to the other topology)
 call helm uninstall %1 >nul 2>&1
+exit /b 0
+
+rem Uninstall the postern release when it is the other shape's. %1 = that shape's statefulset.
+:drop_postern
+kubectl get statefulset %1 -n default >nul 2>&1
+if errorlevel 1 exit /b 0
+call :drop esquire-blinky-postern
 exit /b 0

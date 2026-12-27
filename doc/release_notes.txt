@@ -1,6 +1,18 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.6-2612.2614  v2.0.6 -- T5: the tests drive every operation, the socket and the failures
+    :Feature:     o11y-test drives every business operation, the socket, the standby pacMan and three failures: the
+                  broker down, a failed move, a refused move
+    :Feature:     o11y-test fails when a meter stayed empty; it checks paacMan and blinkyPostern too
+    :Fix:         the socket timer has its trace links in Grafana
+    :Fix:         the message-loss run starts the broker again and ends with an error when a step fails
+    :Fix:         the hauberk settings of docker name pacman's own compose files and the compact broker
+    :Fix:         Deploy local switches blinkyPostern between the classic and the compact shape
+    Components:   blinkyPostern,
+                  hauberk,
+                  test
+
 v2.0.6-2612.2421  v2.0.6 -- T5: the README tells what is here and how to build it
     :Refactoring: the hauberk reads the entity id of a tree node as a string
     :Doc:         README.md

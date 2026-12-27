@@ -18,6 +18,10 @@
 #                   take an optional evaluation time
 # 11/29/2026 mir0n  v2.0.4 -- esq_postern_commands_total, esq_postern_outer_seconds, esq_postern_inner_seconds and
 #                   esq_postern_sockets in the conditional meters; blinkypostern in the conditional trace nodes
+# 12/25/2026 mir0n  v2.0.6 -- the full run (O11Y_FULL, O11Y_SINCE): a meter or a trace node that stayed empty is a FAIL,
+#                   and a meter is looked for over the whole run; paacman in the conditional trace nodes; the trace
+#                   links of esq.gw.outer, esq.postern.outer and messaging.send.duration; a band that reads negative is
+#                   counted again from the totals of the run
 """
 Verify the Esquire observability stack is wired end to end, LIVE.
 
@@ -94,6 +98,12 @@ LOG_SERVICES = [s.strip() for s in os.environ.get("LOG_SERVICES", "").split(",")
 GRAFANA = os.environ.get("GRAFANA_URL", "").rstrip("/")
 GRAFANA_USER = os.environ.get("GRAFANA_USER", "admin")
 GRAFANA_PASS = os.environ.get("GRAFANA_PASS", "admin")
+
+# The FULL run (o11y-full.py drove every operation before this): what stayed empty is a FAIL, not a warning.
+# O11Y_SINCE = the epoch second the drive began. The failure steps restart services, and a restarted service takes
+# its counters with it, so a meter is looked for over the whole run and not only in the last scrape.
+FULL = os.environ.get("O11Y_FULL", "") == "1"
+SINCE = int(os.environ.get("O11Y_SINCE", "0") or 0)
 
 FAILS = []
 WARNS = []
@@ -204,7 +214,7 @@ TRACE_NODES_EXPECTED = [     # on the login+tree-load path -- traced by ANY Esqu
     "gateway", "biztree", "esq-backend",
 ]
 TRACE_NODES_CONDITIONAL = [  # traced only on their own op (a KC sync, a permission write, an audit keep) -> WARN when quiet
-    "enyman", "pacman", "keysmith", "kcmaster", "aukeep",
+    "enyman", "paacman", "pacman", "keysmith", "kcmaster", "aukeep",
     "blinkypostern",         # a span per socket command -- socket traffic only
 ]
 
@@ -334,7 +344,10 @@ def _get_auth(url, user, password, timeout=15):
 
 def series_count(name):
     # count distinct series whose __name__ starts with `name` (covers _total/_sum/_count/_bucket suffixes)
-    r = promq('count(count by (__name__, application, bus_id, instance) ({__name__=~"%s.*"}))' % name)
+    sel = '{__name__=~"%s.*"}' % name
+    if SINCE:
+        sel = "last_over_time(%s[%ds])" % (sel, max(60, int(time.time()) - SINCE))
+    r = promq("count(count by (__name__, application, bus_id, instance) (%s))" % sel)
     return int(float(r[0]["value"][1])) if r else 0
 
 
@@ -350,6 +363,11 @@ def warn(msg):
 def fail(msg):
     FAILS.append(msg)
     print("  FAIL  " + msg)
+
+
+def unproven(msg):
+    """Nothing lit it. After the full drive that is a failure; after a bare verify it only says what was not run."""
+    (fail if FULL else warn)(msg)
 
 
 def head(title):
@@ -402,7 +420,7 @@ def check_meters():
         else:
             # NOT proven. Nothing has driven this meter's condition -- which is legitimate (a stack where nobody
             # moved an entity has no esq.biz.move.*), but it is NOT a pass: nothing here was tested. Say that.
-            warn("meter %-42s 0 series -- NOT PROVEN (its op was never driven; o11y-test.bat drives what it can)"
+            unproven("meter %-42s 0 series -- NOT PROVEN (its op was never driven; o11y-test.bat drives all of them)"
                  % m)
 
 
@@ -601,7 +619,7 @@ def check_tracing():
                 if n > 0:
                     ok("trace node %-12s %d recent trace(s)  PROVEN" % (node, n))
                 else:
-                    warn("trace node %-12s 0 recent trace(s) -- NOT PROVEN (its op was never driven)" % node)
+                    unproven("trace node %-12s 0 recent trace(s) -- NOT PROVEN (its op was never driven)" % node)
             kc = len(tempo_traces('{ name =~ "%s" }' % KC_HOP_NAME_RE))
             (ok if kc > 0 else fail)("trace node %-12s %d recent trace(s) (BFF->KeyCloak CLIENT span; boot warm "
                                      "guarantees >=1 when the BFF traces)" % ("BFF->KC hop", kc))
@@ -611,16 +629,29 @@ def check_tracing():
         warn("no histogram buckets -> exemplars are OFF (esquire.observability.metrics.histograms-enabled=false). "
              "The metric->trace jump and p95 panels are dark by design until it is turned on (see I15).")
     else:
-        try:
-            start = int(time.time()) - 3600
-            url = (PROM + "/api/v1/query_exemplars?query=" +
-                   urllib.parse.quote("esq_gw_outer_seconds_bucket") +
-                   "&start=%d&end=%d" % (start, int(time.time())))
-            ex = _get(url).get("data", [])
-            n = sum(len(e.get("exemplars", [])) for e in ex)
-            (ok if n > 0 else warn)("exemplars on esq_gw_outer buckets: %d (0 = on, but no request sampled one yet)" % n)
-        except Exception as e:
-            warn("could not read exemplars: %s" % e)
+        n = len(prom_exemplar_trace_ids("http_server_requests_seconds_bucket"))
+        if n > 0:
+            ok("exemplars on http_server_requests buckets: %d trace id(s)" % n)
+        else:
+            unproven("exemplars on http_server_requests buckets: none")
+        n = len(prom_exemplar_trace_ids("esq_gw_outer_seconds_bucket"))
+        if n > 0:
+            ok("exemplars on esq_gw_outer buckets: %d trace id(s)" % n)
+        else:
+            unproven("exemplars on esq_gw_outer buckets: none")
+        if series_count("esq_postern_outer_seconds_bucket") > 0:
+            n = len(prom_exemplar_trace_ids("esq_postern_outer_seconds_bucket"))
+            if n > 0:
+                ok("exemplars on esq_postern_outer buckets: %d trace id(s)" % n)
+            else:
+                unproven("exemplars on esq_postern_outer buckets: none")
+        #xxx: a known gap, never a FAIL: Herald records the send time on its own thread and hands over no trace id
+        n = len(prom_exemplar_trace_ids("messaging_send_duration_seconds_bucket"))
+        if n > 0:
+            ok("exemplars on messaging_send_duration buckets: %d trace id(s)" % n)
+        else:
+            warn("exemplars on messaging_send_duration buckets: none (known gap: Herald gives no trace id with the "
+                 "send time). The send times themselves are checked under METRICS.")
 
 
 def check_chain():
@@ -849,6 +880,49 @@ def _scalar(expr, at=None):
     return ret
 
 
+def _timer_avg_ms(timer, at):
+    """The average of a timer over this whole run, counted from its samples: what a new counter starts with and
+    what comes after a restart are both in. None when it has no data."""
+    #xxx: the socket and the claims calls reach a service over the bus, never through the gateway
+    where = '{route!~"esq-.*"}' if timer.startswith("esq_srv_") else ""
+    start = float(at) - 3600
+    if SINCE:
+        start = SINCE - 60
+    totals = {}
+    for part in ("sum", "count"):
+        total = 0.0
+        for series in promq("%s_%s%s[%ds]" % (timer, part, where, int(float(at) - start)), at):
+            last = None
+            for stamp, text in series["values"]:
+                value = float(text)
+                if last is None:
+                    if float(stamp) > start + 40:
+                        total += value
+                elif value < last:
+                    total += value
+                else:
+                    total += value - last
+                last = value
+        totals[part] = total
+    ret = None
+    if totals["count"] > 0:
+        ret = 1000 * totals["sum"] / totals["count"]
+    return ret
+
+
+def _band_from_totals(expr, at):
+    """The band an expression draws (one timer minus the next), from the totals of the run."""
+    timers = []
+    for name in re.findall(r"(esq_\w+_seconds)_sum", expr):
+        if name not in timers:
+            timers.append(name)
+    values = [_timer_avg_ms(name, at) for name in timers]
+    ret = None
+    if values and None not in values:
+        ret = values[0] - sum(values[1:])
+    return ret
+
+
 def check_bands():
     """The latency BANDS resolve, stay non-negative, and ACCOUNT FOR gw.outer end to end (I48 phase c).
 
@@ -893,9 +967,15 @@ def check_bands():
         resolved += 1
         total += v
         # -0.5ms of tolerance: the timers are stamped by different clocks in different processes.
-        if v < -0.5:
-            fail("band %-38s is NEGATIVE (%.3f ms) -- two different populations are being subtracted, or the "
-                 "layers are not nested the way the panel claims" % (legend, v))
+        #xxx: rate() never sees the first value of a new counter, so right after a restart a few slow calls can
+        # turn a band negative -- the totals decide
+        whole = _band_from_totals(expr, at) if v < -0.5 else None
+        if whole is not None and whole >= -0.5:
+            warn("band %-38s reads %.3f ms on the panel, and %.3f ms from the totals of the run: new counters "
+                 "after a restart, the layers are right" % (legend, v, whole))
+        elif v < -0.5:
+            fail("band %-38s is NEGATIVE (%.3f ms, from the totals %s ms) -- two different populations are being "
+                 "subtracted, or the layers are not nested the way the panel claims" % (legend, v, "-" if whole is None else "%.3f" % whole))
         else:
             ok("band %-38s %8.3f ms" % (legend, v))
 

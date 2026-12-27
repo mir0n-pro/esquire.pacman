@@ -1,5 +1,21 @@
 hauberk changes
 
+12/26/2026 mir0n  v2.0.6 -- T5: the tests drive every operation, the socket and the failures
+simulations.MessageLossSimulation
+  - v2.0.6 -- the broker is started again and the office removed also when a step fails; the sweep is repeated until
+    four tree reads in a row have the user, 20 sweeps at most; an assertion on the last tree read ends a failed run
+    with an error
+hauberk.properties
+  - v2.0.6 -- cmd.recreate-biztree on pacman's compose.yaml
+  - v2.0.6 -- cmd.move-queue-small, cmd.move-queue-normal, cmd.biz-to-pacman and cmd.biz-to-paacman added
+hauberk-compact.properties
+  - v2.0.6 -- cmd.recreate-biztree on pacman's compose.yaml; cmd.stop-amq and cmd.start-amq on esqc-activemq
+  - v2.0.6 -- cmd.move-queue-small, cmd.move-queue-normal, cmd.biz-to-pacman and cmd.biz-to-paacman added
+hauberk-k8s.properties
+  - v2.0.6 -- cmd.move-queue-small, cmd.move-queue-normal, cmd.biz-to-pacman and cmd.biz-to-paacman added
+hauberk-k8s-compact.properties
+  - v2.0.6 -- cmd.move-queue-small, cmd.move-queue-normal, cmd.biz-to-pacman and cmd.biz-to-paacman added
+
 12/24/2026 mir0n  v2.0.6 -- T5: the entity id of a tree node is a string
 simulations.RaceCacheLoadSimulation
   - v2.0.6 -- the entityId of a tree node is read from a String
