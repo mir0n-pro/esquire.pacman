@@ -1,0 +1,179 @@
+# Esquire pacman -- deploy to the LOCAL targets: docker-compose AND Docker Desktop k8s.
+# On an intermediate commit (push to a pending-** branch), a SELF-HOSTED runner on the dev box builds
+# the pacman stack and brings it up on BOTH local targets and runs the e2e suite against each, so a green
+# pipeline proves both environments come up on the pending code AND still behave.
+#
+# pacman builds only its own images: the domain on each services2 -mock image, the domain services, and
+# the explorer backend/BFF (plus the explorer frontend container on docker-compose). The services2 images
+# (the -mock natives, postgres, keycloak, activemq) are pulled from GHCR, as services2 published them
+# (ghcr-publish.bat there) for its version.
+#
+# SECURITY (public repo + self-hosted runner): triggers ONLY on push to our own pending-** branches,
+# NEVER on pull_request -- a fork PR cannot push to our branches, so it can never run on the runner.
+# Logic: .github/scripts/pull-base-images.cmd, deploy-local.cmd (reuses k8s/*.bat) for k8s, and
+# deploy-compose.cmd (reuses compose/compose-rebuild.bat) for docker-compose -- the *.bat scripts remain the
+# single source of deploy logic.
+name: Deploy local
+
+on:
+  push:
+    branches:
+      - "pending-**"
+
+# Serialize deploys; do NOT cancel a deploy already in flight (helm/k8s mid-rollout).
+concurrency:
+  group: deploy-local
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-local:
+    # The self-hosted runner on the Windows dev box (Docker Desktop k8s). Matches on the built-in
+    # self-hosted + windows labels; with a single runner no custom label is needed.
+    runs-on: [self-hosted, windows]
+    steps:
+      # The folder names every compose file and script reaches: ../../explorer2.
+      - name: Checkout pacman
+        uses: actions/checkout@v5
+        with:
+          path: pacman
+
+      # explorer (the backend/BFF image) lives in a sibling repo. A sprint that touches it has a same-named
+      # pending branch; a sprint that does not has none, and must still deploy. services2 is not checked out:
+      # pacman takes the framework as published (images on GHCR, jars on GitHub Packages) at esquire.version. The ref is RESOLVED first -- ls-remote asks
+      # which branch is there -- so each repo is checked out once, at a ref known to exist.
+      #
+      # Both spellings are tried because the branch may be named pending-v2.0.6 in one repo and pending-2.0.6
+      # in another. When neither exists: develop2, the 2.0 line of each.
+      - name: Resolve the explorer ref
+        id: refs
+        shell: bash
+        run: |
+          ref="${{ github.ref_name }}"
+          case "$ref" in
+            pending-v*) alt="pending-${ref#pending-v}" ;;
+            pending-*)  alt="pending-v${ref#pending-}" ;;
+            *)          alt="$ref" ;;
+          esac
+
+          pick() {
+            got=""
+            for cand in "$ref" "$alt"; do
+              if [ -z "$got" ] && git ls-remote --heads --exit-code "https://github.com/$1" "refs/heads/$cand" >/dev/null 2>&1; then
+                got="$cand"
+              fi
+            done
+            if [ -z "$got" ]; then
+              got="$2"
+            fi
+            echo "$got"
+          }
+
+          # services2="$(pick mir0n-pro/esquire.services develop2)"
+          explorer="$(pick mir0n-pro/esquire.explorer develop2)"
+          # echo "services2=$services2" >> "$GITHUB_OUTPUT"
+          echo "explorer=$explorer"   >> "$GITHUB_OUTPUT"
+          # echo "services2 -> $services2"
+          echo "explorer  -> $explorer"
+
+      # The framework checkout is parked: pacman reads no services2 source (T3 isolation).
+      # - name: Checkout services2 (the framework)
+      #   uses: actions/checkout@v5
+      #   with:
+      #     repository: mir0n-pro/esquire.services
+      #     ref: ${{ steps.refs.outputs.services2 }}
+      #     path: services2
+
+      - name: Checkout explorer
+        uses: actions/checkout@v5
+        with:
+          repository: mir0n-pro/esquire.explorer
+          ref: ${{ steps.refs.outputs.explorer }}
+          path: explorer2
+
+      # Say what was actually checked out. A deploy that silently substitutes develop2 is the failure this guards.
+      - name: Report the refs used
+        shell: bash
+        run: |
+          for d in explorer2; do
+            cd "$d"
+            echo "$d built from: $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached) @ $(git rev-parse --short HEAD)"
+            cd ..
+          done
+
+      # Esquire (the parent and common), Armoury and Herald come from their GitHub Packages registries, as in CI. The settings file is
+      # written to the job's temp folder and handed to every mvn call through MAVEN_ARGS, so the runner
+      # account's own ~/.m2/settings.xml is never touched. The server ids match the <repositories> in the poms.
+      - name: Maven settings for GitHub Packages
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/esq-settings.xml" <<'EOF'
+          <settings>
+            <servers>
+              <server>
+                <id>esquire</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>armoury</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>herald</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+          echo "MAVEN_ARGS=-s $RUNNER_TEMP/esq-settings.xml" >> "$GITHUB_ENV"
+
+      - name: Pull the services2 images from GHCR
+        shell: cmd
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: pacman\.github\scripts\pull-base-images.cmd
+
+      - name: Build + bring up the full stack on Docker Desktop k8s
+        shell: cmd
+        # deploy-local.cmd calls k8s\k8s-up.bat and k8s-compact\k8s-up.bat, and both REFUSE to run
+        # without this: esq-kcMaster is the one published client holding realm-admin, so no deploy
+        # path may fall back to the published value or silently keep an installed one.
+        #
+        # Passed EXPLICITLY rather than left to the runner's environment. A Windows service inherits
+        # its environment when it starts, so a variable added on the machine afterwards is invisible
+        # until the service restarts.
+        env:
+          KCMASTER_ADMIN_SECRET: ${{ secrets.KCMASTER_ADMIN_SECRET }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: pacman\.github\scripts\deploy-local.cmd
+
+      - name: Build + bring up the docker-compose stack
+        shell: cmd
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: pacman\.github\scripts\deploy-compose.cmd
+
+      # --- e2e on BOTH local targets -------------------------------------------------------------
+      # Both bring-ups run first and always complete: a failing test gates the commit, it never leaves
+      # one of the two stacks undeployed.
+
+      # BOTH e2e steps carry the admin secret because 21-credential-state-sync asserts through the
+      # KeyCloak admin API and no longer defaults to the published value -- it throws without it.
+      - name: e2e -- Playwright vs Docker Desktop k8s
+        shell: cmd
+        working-directory: explorer2\e2e-test
+        env:
+          KC_ADMIN_SECRET: ${{ secrets.KCMASTER_ADMIN_SECRET }}
+        run: e2e-k8s.bat
+
+      - name: e2e -- Playwright vs docker-compose
+        shell: cmd
+        working-directory: explorer2\e2e-test
+        env:
+          KC_ADMIN_SECRET: ${{ secrets.KCMASTER_ADMIN_SECRET }}
+        run: e2e-test.bat

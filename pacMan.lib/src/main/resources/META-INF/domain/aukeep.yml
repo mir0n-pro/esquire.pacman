@@ -1,0 +1,5 @@
+# The pacMan domain settings for the aukeep service: the native service imports this file from the class path
+# (META-INF/domain/aukeep.yml) when the pacMan.lib jar is in its library folder; without the jar it runs the mock.
+esquire:
+  biz:
+    module: pro.mir0n.esquire.pacMan.PacBiz

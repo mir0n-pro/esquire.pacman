@@ -1,0 +1,379 @@
+# The pacMan domain settings for the gateward service: the native service imports this file from the class path
+# (META-INF/domain/gateward.yml) when the pacMan.lib jar is in its library folder; without the jar it runs the mock.
+esq:
+  gateway:
+    biz:
+      service: ${GW_BIZ_SERVICE:paacman}
+      services:
+        pacman:  http://${PACMAN_HOST:pacman}:${PACMAN_PORT:3004}
+        paacman: bus://biz-bus
+esquire:
+  biz:
+    module: pro.mir0n.esquire.pacMan.PacBiz
+    queries: biz
+spring:
+  cloud:
+    gateway:
+       routes:
+        - id: keysmith-route
+          uri: http://${KEYSMITH_HOST:mesnie}:${KEYSMITH_PORT:3003}
+          predicates:
+            - Path=/esq-key
+          metadata:
+              allowedMethods:
+                - GET
+                - POST
+          filters:
+            # CircuitBreaker OUTER, Retry INNER: Retry re-runs the downstream call
+            # (lands on a healthy pod via kube-proxy); when the breaker trips or opens
+            # the error propagates to GatewayErrorWebExceptionHandler, which renders the
+            # 503/504 ProblemDetail (no fallbackUri -- reuses the gateway error path).
+            - name: CircuitBreaker
+              args:
+                name: keysmith-cb
+            - name: Retry
+              args:
+                # READ: idempotent -- retry on connect-failure + timeout, NOT on 5xx
+                # (a 5xx is usually a real error; the breaker handles overload).
+                retries: ${esq.gateway.resilience.retry.read.attempts}
+                methods: GET
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                  - java.util.concurrent.TimeoutException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 500ms
+                  factor: 2
+                  basedOnPreviousValue: false
+             #RETAIN_UNIQUE
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        # biztree-route is NOT here: gateWard answers /esq, /esq-path, /esq-enode, /esq-tree and
+        # /esq-sweep from the cache in this process (BizTreeCacheController). Routing them to a
+        # backend would proxy the gate to itself.
+        - id: biz-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
+          predicates:
+            - Path=/esq-cmd
+            - EntityKind=biz
+          metadata:
+            allowedMethods:
+              - GET
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: biz-cb
+            - name: Retry
+              args:
+                # READ: idempotent -- retry on connect-failure + timeout, NOT on 5xx
+                # (a 5xx is usually a real error; the breaker handles overload).
+                retries: ${esq.gateway.resilience.retry.read.attempts}
+                methods: GET
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                  - java.util.concurrent.TimeoutException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 500ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            #RETAIN_UNIQUE
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: enyman-route
+          uri: http://${ENYMAN_HOST:mesnie}:${ENYMAN_PORT:3003}
+          predicates:
+            - Path=/esq-cmd,/esq-dict,/esq-kinds
+          metadata:
+            allowedMethods:
+              - GET
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: enyman-cb
+            - name: Retry
+              args:
+                # READ: idempotent -- retry on connect-failure + timeout, NOT on 5xx
+                # (a 5xx is usually a real error; the breaker handles overload).
+                retries: ${esq.gateway.resilience.retry.read.attempts}
+                methods: GET
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                  - java.util.concurrent.TimeoutException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 500ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            #RETAIN_UNIQUE
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: biz-save-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
+          predicates:
+            - Path=/esq-cmd-save
+            - Method=POST
+            - EntityKind=biz
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: biz-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: enyman-save-route
+          uri: http://${ENYMAN_HOST:mesnie}:${ENYMAN_PORT:3003}
+          predicates:
+            - Path=/esq-cmd-save
+            - Method=POST
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: enyman-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: keysmith-save-route
+          uri: http://${KEYSMITH_HOST:mesnie}:${KEYSMITH_PORT:3003}
+          predicates:
+            - Path=/esq-key-save
+            - Method=POST
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: keysmith-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: enyman-new-route
+          uri: http://${ENYMAN_HOST:mesnie}:${ENYMAN_PORT:3003}
+          predicates:
+            - Path=/esq-cmd-new
+            - Method=POST
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: enyman-new-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: biz-del-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
+          predicates:
+            - Path=/esq-cmd-del
+            - Method=POST
+            - EntityKind=biz
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: biz-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: enyman-del-route
+          uri: http://${ENYMAN_HOST:mesnie}:${ENYMAN_PORT:3003}
+          predicates:
+            - Path=/esq-cmd-del
+            - Method=POST
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: enyman-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: biz-trx-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
+          predicates:
+            - Path=/esq-acct
+            - Method=POST
+            - EntityKind=biz
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: biz-trx-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: enyman-move-route
+          uri: http://${ENYMAN_HOST:mesnie}:${ENYMAN_PORT:3003}
+          predicates:
+            - Path=/esq-move
+            - Method=POST
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: enyman-move-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: enyman-tree-route
+          uri: http://${ENYMAN_HOST:mesnie}:${ENYMAN_PORT:3003}
+          predicates:
+            - Path=/esq-cmd-tree
+            - Method=GET
+          metadata:
+            allowedMethods:
+              - GET
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: enyman-cb
+            - name: Retry
+              args:
+                # READ: idempotent -- retry on connect-failure + timeout, NOT on 5xx
+                # (a 5xx is usually a real error; the breaker handles overload).
+                retries: ${esq.gateway.resilience.retry.read.attempts}
+                methods: GET
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                  - java.util.concurrent.TimeoutException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 500ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}

@@ -1,6 +1,72 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.6-2612.2621  v2.0.6 -- T7: the deployment to OKE; finalization
+    :Config:      Deploy OKE: a merged pending pull request builds the images, deploys to OKE after an approval, and runs
+                  the e2e and smoke tests on the public site
+    :Config:      OKE takes the infra images of esquire.services at esquire.version
+    :Config:      the postgres image pin moves to v2.0.6-2612.2621
+    :Doc:         README.md
+
+v2.0.6-2612.2614  v2.0.6 -- T5: the tests drive every operation, the socket and the failures
+    :Feature:     o11y-test drives every business operation, the socket, the standby pacMan and three failures: the
+                  broker down, a failed move, a refused move
+    :Feature:     o11y-test fails when a meter stayed empty; it checks paacMan and blinkyPostern too
+    :Fix:         the socket timer has its trace links in Grafana
+    :Fix:         the message-loss run starts the broker again and ends with an error when a step fails
+    :Fix:         the hauberk settings of docker name pacman's own compose files and the compact broker
+    :Fix:         Deploy local switches blinkyPostern between the classic and the compact shape
+    Components:   blinkyPostern,
+                  hauberk,
+                  test
+
+v2.0.6-2612.2421  v2.0.6 -- T5: the README tells what is here and how to build it
+    :Refactoring: the hauberk reads the entity id of a tree node as a string
+    :Doc:         README.md
+    Components:   hauberk
+
+v2.0.6-2612.1723  v2.0.6 -- T3: pacman builds on the published esquire.services, not on its source
+    :Config:      the native images are built on the esquire.services images esquire.<svc>-mock; the version is
+                  esquire.version in the pom
+    :Config:      the infra images are no longer built here; the builds are kept as comments
+    :Config:      the build no longer includes services2: pacman has its own parent, and esquire-common comes from
+                  GitHub Packages
+    :Config:      the infra tags are pacman's own (k8s-compact values); keycloak takes the realm built into its
+                  image
+    :Config:      a CI workflow builds and tests every push; Deploy local pulls the esquire.services images from
+                  GHCR, then deploys to docker and local k8s on a pending push
+    Components:   pacMan,
+                  paacMan,
+                  blinkyPostern,
+                  blinky,
+
+v2.0.6-2612.1702  v2.0.6 -- T2: pacman deploys the pacMan domain
+    :Feature:     a native service runs the domain: its image from esquire.services, with the pacMan.lib jar on top
+                  (pacMan.lib/Dockerfile.domain)
+    :Config:      compose, compose-compact, k8s and k8s-compact build the native and infra images from the sibling
+                  folder services2, then put the domain on top
+    :Config:      k8s-oci and k8s-oci-compact build and push the same way: the native image first, then the domain
+    :Fix:         the o11y inventory reads the code of both pacman and services2
+    Components:   pacMan.lib,
+                  test
+
+v2.0.6-2612.1700  v2.0.6 -- T1: the domain moved from esquire.services
+    :Refactoring: pacMan, paacMan, blinkyPostern and blinky moved from esquire.services, as they were there
+    :Refactoring: hauberk copied from esquire.services, as it was there
+    :Refactoring: k8s-oci and k8s-oci-compact moved from esquire.services, as they were there
+    :Refactoring: compose, compose-compact, k8s, k8s-compact and the test scripts copied from esquire.services, as
+                  they were there
+    :Feature:     pacMan.lib brings the domain's kinds, dictionaries and service settings (META-INF/domain)
+    :Config:      the build includes esquire.services from the sibling folder services2; the moved modules take
+                  their parent from it; hauberk is esquire-pacman-hauberk
+    Components:   pacMan.lib,
+                  pacMan,
+                  paacMan,
+                  blinkyPostern,
+                  blinky,
+                  hauberk,
+                  test
+
 v2.0.5-2612.1401  v2.0.5 -- pacMan.lib: the account domain in its own repository
     :Feature:     the library the Esquire services load: the account, its kinds, its permission, and its operations
     :Feature:     one class answers for the domain (PacBiz)
