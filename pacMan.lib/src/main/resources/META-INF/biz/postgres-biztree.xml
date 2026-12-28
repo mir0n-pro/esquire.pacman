@@ -33,7 +33,55 @@
         </entity-result>
     </sql-result-set-mapping>
 
+    <named-native-query name="EsqUserGroupJpa.findAllForTree" result-set-mapping="EsqUserGroupJpaTreeMapping">
+        <query>
+ SELECT usg_pk AS "pk"
+     ,usg_et_pk AS "kind"
+     ,usg_name AS "name"
+     ,usg_desc AS "desc"
+     ,usg_org_pk
+     ,ep_path AS usg_path
+     ,usg_change_no
+     ,ep_change_no
+ FROM esq_user_group
+ JOIN esq_entity_path ON ep_pk = usg_pk
+        </query>
+    </named-native-query>
+
+    <sql-result-set-mapping name="EsqUserGroupJpaTreeMapping">
+        <entity-result entity-class="pro.mir0n.esquire.pacMan.jpa.entity.EsqUserGroupJpa">
+            <field-result name="id"     column="pk"/>
+            <field-result name="kind"   column="kind"/>
+            <field-result name="name"   column="name"/>
+            <field-result name="desc"   column="desc"/>
+            <field-result name="parentId" column="usg_org_pk"/>
+            <field-result name="path"   column="usg_path"/>
+            <field-result name="changeNo"     column="usg_change_no"/>
+            <field-result name="pathChangeNo" column="ep_change_no"/>
+        </entity-result>
+    </sql-result-set-mapping>
+
+    <!-- The members of all groups. A user of two groups is in two rows, so the rows are not mapped to an entity:
+         JPA would make one object of them. GroupMember reads the columns in this order. -->
+    <named-native-query name="EsqUserGroupJpa.findMembersForTree">
+        <query>
+ SELECT uu_usg_pk
+     ,usr_pk
+     ,usr_et_pk
+     ,usr_name
+     ,usr_desc
+     ,ep_path
+     ,usr_deleted_flg
+     ,usr_change_no
+     ,ep_change_no
+ FROM esq_usr_usg
+ JOIN esq_user ON usr_pk = uu_usr_pk
+ JOIN esq_entity_path ON ep_pk = usr_pk
+        </query>
+    </named-native-query>
+
     <!-- declares the entity to JPA: the service has no scan of the biz module's classes -->
     <entity class="pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa"/>
+    <entity class="pro.mir0n.esquire.pacMan.jpa.entity.EsqUserGroupJpa"/>
 
 </entity-mappings>

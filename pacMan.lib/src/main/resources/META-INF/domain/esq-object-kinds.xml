@@ -1,6 +1,7 @@
 <object-kinds>
   <bizFamilies>
     <family>acct</family>
+    <family>ugrp</family>
   </bizFamilies>
   <kinds>
 
@@ -260,7 +261,7 @@
       <title>Admin</title>
       <plural>adminlnks</plural>
       <desc>Shortcut to Admin user entity</desc>
-      <icon>img/sysadmin.ico</icon>
+      <icon>img/links/adminl.ico</icon>
       <usr>true</usr>
       <detailed>true</detailed>
       <childrenDetailed>false</childrenDetailed>
@@ -312,7 +313,7 @@
       <title>Client</title>
       <plural>clientlnks</plural>
       <desc>Shortcut to Client user entity</desc>
-      <icon>img/client.ico</icon>
+      <icon>img/links/clientl.ico</icon>
       <usr>true</usr>
       <detailed>true</detailed>
       <childrenDetailed>true</childrenDetailed>
@@ -364,7 +365,7 @@
       <title>Merchant</title>
       <plural>merchantlnks</plural>
       <desc>Shortcut to Merchant user entity</desc>
-      <icon>img/merchant.ico</icon>
+      <icon>img/links/merchantl.ico</icon>
       <usr>true</usr>
       <detailed>true</detailed>
       <childrenDetailed>true</childrenDetailed>
@@ -484,6 +485,37 @@
       <commands>
         <command>acct</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
+    </kind>
+
+<!-- User Group -->
+    <kind>
+      <id>60</id>
+      <name>usergroup</name>
+      <title>User Group</title>
+      <plural>usergroups</plural>
+      <desc>User group entity</desc>
+      <icon>img/folders/group.3.ico</icon>
+      <ugrp>true</ugrp>
+      <listOnly>true</listOnly>
+      <detailed>false</detailed>
+      <childrenDetailed>true</childrenDetailed>
+      <treeFlags>BTb</treeFlags>
+      <listHeaders>
+        <column-header>
+          <columnDef>name</columnDef>
+          <header>User</header>
+        </column-header>
+        <column-header>
+          <columnDef>desc</columnDef>
+          <header>Description</header>
+        </column-header>
+      </listHeaders>
+      <childKinds>
+        <kind>33</kind>
+        <kind>35</kind>
+        <kind>37</kind>
+      </childKinds>
       <pathParentOnly>true</pathParentOnly>
     </kind>
 

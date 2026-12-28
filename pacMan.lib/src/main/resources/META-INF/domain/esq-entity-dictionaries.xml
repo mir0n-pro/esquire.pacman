@@ -803,6 +803,48 @@
             </layers>
         </dictionary>
 
+    <!--  User Group -->
+        <dictionary>
+            <kind>60</kind>
+            <layers>
+                <layer>
+                    <layer>1</layer>
+                    <title>Generic</title>
+                    <fields>
+                        <field>
+                            <name>name</name>
+                            <sort>1</sort>
+                            <label>Name</label>
+                            <type>string</type>
+                            <tooltip>User group name</tooltip>
+                            <nullable>N</nullable>
+                            <readwrite>3</readwrite>
+                            <minmax>50</minmax>
+                            <validation>^[\x20-\x7E]+$</validation>
+                            <affects3>Y</affects3>
+                        </field>
+                    </fields>
+                </layer>
+                <layer>
+                    <layer>99</layer>
+                    <title>Description</title>
+                    <fields>
+                        <field>
+                            <name>desc</name>
+                            <sort>1</sort>
+                            <label>Description</label>
+                            <type>tabstring</type>
+                            <tooltip>User group description</tooltip>
+                            <nullable>Y</nullable>
+                            <readwrite>3</readwrite>
+                            <minmax>1024</minmax>
+                            <affects3>Y</affects3>
+                        </field>
+                    </fields>
+                </layer>
+            </layers>
+        </dictionary>
+
     <!--  Postal Address -->
         <dictionary>
             <kind>988</kind>

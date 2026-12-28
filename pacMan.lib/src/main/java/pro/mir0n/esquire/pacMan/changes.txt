@@ -1,5 +1,31 @@
 Esquire pacMan.lib library
 
+12/28/2026 mir0n  v2.0.7 -- T4: the user group, view only
+GroupMember  (new)
+  - v2.0.7 -- created: a member of a user group as the tree loads it: a shortcut under the group that leads to the
+    user
+PacBiz
+  - v2.0.7 -- the family ugrp, the user group; treeNodes() returns the accounts, the groups and the members of the
+    groups; moved() deletes the members who are no longer under the organization of the group
+PacKinds
+  - v2.0.7 -- GROUP (the biz family ugrp) and KIND_GROUP
+jpa.entity.EsqUserGroupJpa  (new)
+  - v2.0.7 -- created: the user group, a node of the tree under an organization, with no status
+resources/META-INF/biz/postgres-biztree.xml
+  - v2.0.7 -- EsqUserGroupJpa.findAllForTree and findMembersForTree added
+resources/META-INF/biz/postgres-enyman.xml
+  - v2.0.7 -- EsqUserGroupJpa.deleteMembersWhoLeft added; the user group in the moved paths, the change number and
+    the subtree queries
+resources/META-INF/biz/oracle-biztree.xml
+  - v2.0.7 -- EsqUserGroupJpa.findAllForTree and findMembersForTree added
+resources/META-INF/biz/oracle-enyman.xml
+  - v2.0.7 -- EsqUserGroupJpa.deleteMembersWhoLeft added; the user group in the moved paths, the change number and
+    the subtree queries
+resources/META-INF/domain/esq-object-kinds.xml
+  - v2.0.7 -- the biz family ugrp; kind 60, User Group; kinds 33, 35 and 37: the icons of a shortcut
+resources/META-INF/domain/esq-entity-dictionaries.xml
+  - v2.0.7 -- the dictionary of kind 60: name and desc
+
 12/27/2026 mir0n  v2.0.7 -- T3: All accounts only lists
 resources/META-INF/domain/esq-object-kinds.xml
   - v2.0.7 -- kind 6: listOnly true

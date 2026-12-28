@@ -1,6 +1,13 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.7-2612.2800  v2.0.7 -- T4: the user group, view only
+    :Feature:     a new entity, the user group: it is under an organization and lists its users as shortcuts
+    :Feature:     a user who leaves the organization of a group leaves the group
+    :Feature:     a shortcut to a user has the icon of a shortcut
+    :Config:      the postgres image pin moves to v2.0.7-2612.2800, the seed with the user group
+    Components:   pacMan.lib
+
 v2.0.7-2612.2718  v2.0.7 -- T3: All accounts only lists
     :Feature:     New and Delete are grey in the folder All accounts
     Components:   pacMan.lib

@@ -12,6 +12,9 @@
  * 12/13/2026 mir0n  v2.0.5 -- queries(): biz, the folder of its query files in this library
  * 12/27/2026 mir0n  v2.0.7 -- encodeStatus(): locked is 2, closed is 1; every other kind goes to the default of
  *                   IEsqBiz
+ * 12/27/2026 mir0n  v2.0.7 -- the family ugrp, the user group; treeNodes() returns the accounts, the groups and the
+ *                   members of the groups; moved() deletes the members who are no longer under the organization of
+ *                   the group
  */
 
 package pro.mir0n.esquire.pacMan;
@@ -26,14 +29,18 @@ import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.pacMan.dto.entity.EsqAcct;
 import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** The pac domain as a biz module: the account. Its queries are in META-INF/biz, called by name. */
+/** The pac domain as a biz module: the account and the user group. Its queries are in META-INF/biz, called by name. */
 public class PacBiz implements IEsqBiz {
 
     private static final String QUERY_INSERT   = "EsqAcctJpa.insertAcct";
     private static final String QUERY_CHILDREN = "EsqAcctJpa.userChildren";
+    private static final String QUERY_LEFT     = "EsqUserGroupJpa.deleteMembersWhoLeft";
     private static final String QUERY_TREE     = "EsqAcctJpa.findAllForTree";
+    private static final String QUERY_GROUPS   = "EsqUserGroupJpa.findAllForTree";
+    private static final String QUERY_MEMBERS  = "EsqUserGroupJpa.findMembersForTree";
 
     private static final String QUERIES        = "biz";
 
@@ -48,7 +55,7 @@ public class PacBiz implements IEsqBiz {
 
     @Override
     public boolean ownsFamily(String family) {
-        return PacKinds.ACCT.equals(family);
+        return PacKinds.ACCT.equals(family) || PacKinds.GROUP.equals(family);
     }
 
     @Override
@@ -69,7 +76,7 @@ public class PacBiz implements IEsqBiz {
     @Override
     public EsqEntity createEntity(int kind) {
         EsqEntity ret = null;
-        if (isMine(kind)) {
+        if (isAcct(kind)) {
             ret = new EsqAcct();
         }
         return ret;
@@ -78,7 +85,7 @@ public class PacBiz implements IEsqBiz {
     @Override
     public EsqEntityJpa createEntityJpa(int kind) {
         EsqEntityJpa ret = null;
-        if (isMine(kind)) {
+        if (isAcct(kind)) {
             ret = new EsqAcctJpa();
             ret.setKind(kind);
         }
@@ -106,6 +113,11 @@ public class PacBiz implements IEsqBiz {
     }
 
     @Override
+    public void moved(String newPath) {
+        em.createNamedQuery(QUERY_LEFT).setParameter("newPath", newPath).executeUpdate();
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public List<EsqEntityJpa> children(String parentId, String rootPath) {
         Query query = em.createNamedQuery(QUERY_CHILDREN);
@@ -117,13 +129,18 @@ public class PacBiz implements IEsqBiz {
     @Override
     @SuppressWarnings("unchecked")
     public List<? extends IEsqBizNode> treeNodes() {
-        return em.createNamedQuery(QUERY_TREE).getResultList();
+        List<IEsqBizNode> ret = new ArrayList<>(em.createNamedQuery(QUERY_TREE).getResultList());
+        ret.addAll(em.createNamedQuery(QUERY_GROUPS).getResultList());
+        for (Object[] row : (List<Object[]>) em.createNamedQuery(QUERY_MEMBERS).getResultList()) {
+            ret.add(new GroupMember(row));
+        }
+        return ret;
     }
 
     @Override
     public int encodeStatus(int kind, String status) {
         int ret = STATUS_OK;
-        if (isMine(kind)) {
+        if (isAcct(kind)) {
             if (LOCKED.equals(status)) {
                 ret = STATUS_LOCKED;
             } else if (CLOSED.equals(status)) {
@@ -138,13 +155,13 @@ public class PacBiz implements IEsqBiz {
     @Override
     public String auditKey(String family) {
         String ret = null;
-        if (ownsFamily(family)) {
+        if (PacKinds.ACCT.equals(family)) {
             ret = AUDIT_KEY;
         }
         return ret;
     }
 
-    private static boolean isMine(int kind) {
+    private static boolean isAcct(int kind) {
         return PacKinds.isAcct(EsqObjectKindStorage.getInstance().get(kind));
     }
 }

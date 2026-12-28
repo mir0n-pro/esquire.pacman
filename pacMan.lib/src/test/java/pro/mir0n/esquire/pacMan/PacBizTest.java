@@ -9,11 +9,14 @@ import org.springframework.core.env.MapPropertySource;
 import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.backend.dto.EsqEntityFactory;
 import pro.mir0n.esquire.backend.dto.entity.EsqOrg;
+import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.pacMan.dto.entity.EsqAcct;
 import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 
 import java.util.Map;
+
+import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -92,5 +95,33 @@ class PacBizTest {
     void auditKey_ownFamilyOnly() {
         assertThat(new PacBiz().auditKey("acct")).isEqualTo("account");
         assertThat(new PacBiz().auditKey("other")).isNull();
+    }
+
+    @Test
+    @DisplayName("the user group: a family of its own, only listed, and not an account")
+    void userGroup() {
+        PacBiz biz = new PacBiz();
+        EsqObjectKind group = EsqObjectKindStorage.getInstance().get(PacKinds.KIND_GROUP);
+        assertThat(biz.ownsFamily(group.getFamily())).isTrue();
+        assertThat(PacKinds.isAcct(group)).isFalse();
+        assertThat(group.isListOnly()).isTrue();
+        assertThat(group.isPathParentOnly()).isTrue();
+        assertThat(biz.createEntityJpa(PacKinds.KIND_GROUP)).isNull();
+        assertThat(biz.encodeStatus(PacKinds.KIND_GROUP, null)).isEqualTo(0);
+        assertThat(biz.auditKey(PacKinds.GROUP)).isNull();
+    }
+
+    @Test
+    @DisplayName("a member is a shortcut under the group; the numbers of any database class are read")
+    void groupMember() {
+        GroupMember member = new GroupMember(new Object[]{new BigDecimal(20), 8L, 36, "merchant", "Mer Chant", "1.2.8.",
+                'N', 3L, new BigDecimal(1)});
+        assertThat(member.isShortcut()).isTrue();
+        assertThat(member.getParentId()).isEqualTo("20");
+        assertThat(member.getId()).isEqualTo("8");
+        assertThat(member.getKind()).isEqualTo(36);
+        assertThat(member.getStatus()).isEqualTo("N");
+        assertThat(member.getChangeNo()).isEqualTo(3L);
+        assertThat(member.getPathChangeNo()).isEqualTo(1L);
     }
 }
