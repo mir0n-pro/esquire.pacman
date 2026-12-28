@@ -58,7 +58,7 @@ class AcctTransactionServiceTest {
     static void initStorage() {
         EsqObjectKindStorage.getInstance().init(
             new EsqObjectKind(50, "clAcct", "Client Account", "clAccts", "Client account",
-                false, false, "", false, false, "", null, null, null, false, true, "acct"));
+                false, false, "", false, false, "", null, null, null, false, true, false, "New", "Delete", "acct"));
 
         EsqRoleJpa roleJpa = new EsqRoleJpa();
         roleJpa.setId("1");

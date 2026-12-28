@@ -1,6 +1,10 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.7-2612.2718  v2.0.7 -- T3: All accounts only lists
+    :Feature:     New and Delete are grey in the folder All accounts
+    Components:   pacMan.lib
+
 v2.0.7-2612.2714  v2.0.7 -- T2: the statuses of an account
     :Feature:     pacMan says which status the tree shows for an account: locked, or closed
     Components:   pacMan.lib

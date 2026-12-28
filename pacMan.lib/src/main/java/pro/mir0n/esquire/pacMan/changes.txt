@@ -1,5 +1,9 @@
 Esquire pacMan.lib library
 
+12/27/2026 mir0n  v2.0.7 -- T3: All accounts only lists
+resources/META-INF/domain/esq-object-kinds.xml
+  - v2.0.7 -- kind 6: listOnly true
+
 12/27/2026 mir0n  v2.0.7 -- T2: the statuses of an account
 PacBiz
   - v2.0.7 -- encodeStatus(): locked is 2, closed is 1; every other kind goes to the default of IEsqBiz

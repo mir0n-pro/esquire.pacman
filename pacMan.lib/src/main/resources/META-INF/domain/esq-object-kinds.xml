@@ -92,6 +92,7 @@
       <plural>allaccts</plural>
       <desc>Accounts folder</desc>
       <icon>img/folders/folder.ico</icon>
+      <listOnly>true</listOnly>
       <detailed>false</detailed>
       <childrenDetailed>false</childrenDetailed>
       <treeFlags>BTb</treeFlags>

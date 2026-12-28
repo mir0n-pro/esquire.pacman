@@ -63,10 +63,10 @@ class AcctTransactionProcessorTransferTest {
     static void initStorage() {
         EsqObjectKindStorage.getInstance().init(
             new EsqObjectKind(50, "clAcct", "Client Account", "clAccts", "Client account",
-                false, false, "", false, false, "", null, null, null, false, true, "acct"));
+                false, false, "", false, false, "", null, null, null, false, true, false, "New", "Delete", "acct"));
         EsqObjectKindStorage.getInstance().init(
             new EsqObjectKind(54, "paper", "Paper Account", "papers", "Paper account",
-                false, false, "", false, false, "", null, null, null, false, true, "acct"));
+                false, false, "", false, false, "", null, null, null, false, true, false, "New", "Delete", "acct"));
 
         EsqRoleJpa roleJpa = new EsqRoleJpa();
         roleJpa.setId("1");

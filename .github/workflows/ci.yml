@@ -48,12 +48,13 @@ jobs:
       #     ref: ${{ steps.refs.outputs.services2 }}
       #     path: services2
 
-      - name: Set up JDK 24 (Corretto) + Maven cache
+      #xxx: no Maven cache here. services2 publishes the same version again within a sprint, and a cache would
+      # keep the older jar
+      - name: Set up JDK 24 (Corretto)
         uses: actions/setup-java@v5
         with:
           distribution: corretto
           java-version: "24"
-          cache: maven
 
       # Esquire (the parent and common), Armoury and Herald come from their GitHub Packages registries. Reading another repository's
       # package uses the repository secret GHCR_TOKEN, the same personal access token (classic) the

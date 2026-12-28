@@ -40,6 +40,14 @@ class PacBizTest {
     }
 
     @Test
+    @DisplayName("All accounts only lists; the other folders maintain what they list")
+    void allAccounts_listOnly() {
+        assertThat(EsqObjectKindStorage.getInstance().get(6).isListOnly()).isTrue();
+        assertThat(EsqObjectKindStorage.getInstance().get(8).isListOnly()).isFalse();
+        assertThat(EsqObjectKindStorage.getInstance().get(34).isListOnly()).isFalse();
+    }
+
+    @Test
     @DisplayName("common's factory makes the account through the module, and still makes an org")
     void factory_makesAccount() {
         EsqEntityFactory factory = EsqEntityFactory.getInstance();
