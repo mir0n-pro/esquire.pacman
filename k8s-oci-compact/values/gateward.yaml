@@ -37,6 +37,8 @@ backends:
   enymanPort: 3003
   pacmanHost: esquire-pacman
   pacmanPort: 3003
+  pacpackHost: esquire-pacpack
+  pacpackPort: 3003
   keysmithHost: esquire-mesnie
   keysmithPort: 3003
 

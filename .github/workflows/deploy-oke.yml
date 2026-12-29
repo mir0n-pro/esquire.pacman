@@ -184,7 +184,7 @@ jobs:
           username: mir0n-pro
           password: ${{ secrets.GHCR_TOKEN }}
 
-      - name: Build + push the 6 images of pacman (multi-arch)
+      - name: Build + push the 7 images of pacman (multi-arch)
         shell: bash
         env:
           IMAGE_TAG: ${{ steps.stamp.outputs.tag }}

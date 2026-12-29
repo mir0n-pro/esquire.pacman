@@ -134,6 +134,12 @@ call helm upgrade --install esquire-paacman %CHARTS%\esquire-paacman ^
   --set image.tag=%IMAGE_TAG% ^
   --set db.password=%PG_PW% || exit /b 1
 
+echo --- Installing pacpack...
+call helm upgrade --install esquire-pacpack %CHARTS%\esquire-pacpack ^
+  -f values\pacpack.yaml ^
+  --set image.tag=%IMAGE_TAG% ^
+  --set db.password=%PG_PW% || exit /b 1
+
 echo --- Installing keysmith...
 call helm upgrade --install esquire-keysmith %CHARTS%\esquire-keysmith ^
   -f values\keysmith.yaml ^

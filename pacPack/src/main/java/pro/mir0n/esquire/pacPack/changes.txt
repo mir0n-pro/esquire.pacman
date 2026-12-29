@@ -1,0 +1,24 @@
+Esquire pacPack Microservice
+
+12/28/2026 mir0n  v2.0.7 -- T5: the service of the user groups
+pacPack  (new project, esquire-pac-pack)
+  - v2.0.7 -- the user group over HTTP: read, save, delete, add a user, remove a user
+PacPackApplication  (new)
+  - v2.0.7 -- created: the service of the user groups: the buses entity and audit, the biz module PacBiz
+audit.AuditConfig  (new)
+  - v2.0.7 -- created: the audit @Bean: a CommitBridge with the audit message type and EsqEventContext
+controller.PacPackController  (new)
+  - v2.0.7 -- created: GET /esq-cmd, POST /esq-cmd-save, /esq-cmd-del and /esq-ugrp
+jpa.EsqUserGroupRepository  (new)
+  - v2.0.7 -- created: the queries of the user group, its path and its members
+messaging.EntityBusAdapter  (new)
+  - v2.0.7 -- created: sends the changes of the groups and of the shortcuts to the entity bus
+service.IPacPackService  (new)
+  - v2.0.7 -- created: the commands of the user group: read, save, delete, add a user, remove a user
+service.impl.PacPackService  (new)
+  - v2.0.7 -- created: every command checks the root path of the caller and the permission on the group; the add and
+    the remove of a user lock the row of the group; the tree is told after the commit
+resources/META-INF/postgres-user-group.xml  (new)
+  - v2.0.7 -- created: the native queries of EsqUserGroupRepository
+resources/META-INF/oracle-user-group.xml  (new)
+  - v2.0.7 -- created: the native queries of EsqUserGroupRepository

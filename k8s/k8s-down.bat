@@ -26,6 +26,7 @@ call helm uninstall esquire-kcmaster
 call helm uninstall esquire-keysmith
 call helm uninstall esquire-pacman
 call helm uninstall esquire-paacman
+call helm uninstall esquire-pacpack
 call helm uninstall esquire-enyman
 call helm uninstall esquire-biztree
 

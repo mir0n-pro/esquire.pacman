@@ -3,10 +3,13 @@
 esq:
   gateway:
     biz:
+      # the service of the accounts, and the service of the user groups: names from the list below
       service: ${GW_BIZ_SERVICE:paacman}
+      group-service: ${GW_GROUP_SERVICE:pacpack}
       services:
         pacman:  http://${PACMAN_HOST:pacman}:${PACMAN_PORT:3004}
         paacman: bus://biz-bus
+        pacpack: http://${PACPACK_HOST:pacpack}:${PACPACK_PORT:3010}
 esquire:
   biz:
     module: pro.mir0n.esquire.pacMan.PacBiz
@@ -56,7 +59,7 @@ spring:
           uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
           predicates:
             - Path=/esq-cmd
-            - EntityKind=biz
+            - EntityKind=acct
           metadata:
             allowedMethods:
               - GET
@@ -65,6 +68,37 @@ spring:
             - name: CircuitBreaker
               args:
                 name: biz-cb
+            - name: Retry
+              args:
+                # READ: idempotent -- retry on connect-failure + timeout, NOT on 5xx
+                # (a 5xx is usually a real error; the breaker handles overload).
+                retries: ${esq.gateway.resilience.retry.read.attempts}
+                methods: GET
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                  - java.util.concurrent.TimeoutException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 500ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            #RETAIN_UNIQUE
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: ugrp-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.group-service}}
+          predicates:
+            - Path=/esq-cmd
+            - EntityKind=ugrp
+          metadata:
+            allowedMethods:
+              - GET
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: ugrp-cb
             - name: Retry
               args:
                 # READ: idempotent -- retry on connect-failure + timeout, NOT on 5xx
@@ -118,7 +152,7 @@ spring:
           predicates:
             - Path=/esq-cmd-save
             - Method=POST
-            - EntityKind=biz
+            - EntityKind=acct
           metadata:
             allowedMethods:
               - POST
@@ -126,6 +160,36 @@ spring:
             - name: CircuitBreaker
               args:
                 name: biz-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: ugrp-save-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.group-service}}
+          predicates:
+            - Path=/esq-cmd-save
+            - Method=POST
+            - EntityKind=ugrp
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: ugrp-cb
             - name: Retry
               args:
                 # WRITE: non-idempotent -- retry on connect-failure ONLY (request
@@ -235,7 +299,7 @@ spring:
           predicates:
             - Path=/esq-cmd-del
             - Method=POST
-            - EntityKind=biz
+            - EntityKind=acct
           metadata:
             allowedMethods:
               - POST
@@ -243,6 +307,97 @@ spring:
             - name: CircuitBreaker
               args:
                 name: biz-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: ugrp-del-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.group-service}}
+          predicates:
+            - Path=/esq-cmd-del
+            - Method=POST
+            - EntityKind=ugrp
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: ugrp-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: ugrp-link-del-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.group-service}}
+          predicates:
+            - Path=/esq-cmd-del
+            - Method=POST
+            # the shortcuts to users: only a group holds them
+            - Query=kind, 33|35|37
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: ugrp-cb
+            - name: Retry
+              args:
+                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
+                # provably never landed). Empty series + ConnectException-only means
+                # a response-timeout / 5xx / reset never resends the POST.
+                retries: ${esq.gateway.resilience.retry.write.attempts}
+                methods: POST
+                series: []
+                exceptions:
+                  - java.net.ConnectException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 200ms
+                  factor: 2
+                  basedOnPreviousValue: false
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - RewritePath=/(?<segment>.*), /$\{segment}
+        - id: ugrp-member-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.group-service}}
+          predicates:
+            - Path=/esq-ugrp
+            - Method=POST
+            - EntityKind=ugrp
+          metadata:
+            allowedMethods:
+              - POST
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: ugrp-cb
             - name: Retry
               args:
                 # WRITE: non-idempotent -- retry on connect-failure ONLY (request
@@ -294,7 +449,7 @@ spring:
           predicates:
             - Path=/esq-acct
             - Method=POST
-            - EntityKind=biz
+            - EntityKind=acct
           metadata:
             allowedMethods:
               - POST

@@ -2,9 +2,9 @@
 # ===========================================================================
 # Esquire pacman -- deploy the SUPER-COMPACT stack to OKE.
 #
-# OKE runs super-compact and nothing else (2026-08-19): five application processes --
+# OKE runs super-compact and nothing else (2026-08-19): six application processes --
 # Mesnie (enyMan + keySmith + the identity work), gateWard (the gate + the bizTree cache),
-# paacMan, blinkyPostern (the blinky app's socket) and the BFF -- so 10 application pods.
+# paacMan, pacPack, blinkyPostern (the blinky app's socket) and the BFF -- so 12 application pods.
 # pacMan does not run here: its image is pushed with the release, so it can be installed when needed. The k8s-oci folder stays
 # in place as the classic record; it is no longer maintained.
 #
@@ -181,6 +181,11 @@ echo "--- paacman"
 helm upgrade --install esquire-paacman "${CHARTS}/esquire-paacman" --force-conflicts \
   -f "${OCIVALS}/paacman.yaml" \
   --set image.tag="${IMAGE_TAG}" --set db.password="${MIR0N_PWD}"
+
+echo "--- pacpack"
+helm upgrade --install esquire-pacpack "${CHARTS}/esquire-pacpack" --force-conflicts \
+  -f "${OCIVALS}/pacpack.yaml" \
+  --set image.tag="${IMAGE_TAG}" --set db.password="${MIR0N_PWD}" --wait --timeout 5m
 
 # --- The gate. gateWard loads the whole tree from postgres before it reports ready, so it takes a
 #     longer timeout than the standalone gateway did: its readiness gate is the defence against a

@@ -9,9 +9,9 @@
 # on option (a), DB triggers: no auKeep process, no audit bus traffic, the audit stack out of the application
 # entirely.
 #
-#   esquire.entity  -- ENTITY_BUS_ID for Mesnie (publisher), gateWard (the tree cache consumer) and paacMan.
+#   esquire.entity  -- ENTITY_BUS_ID for Mesnie (publisher), gateWard (the tree cache consumer), paacMan and pacPack.
 #   esquire.rr      -- RR_BUS_ID for gateWard (client), paacMan (biz server) and Mesnie (claims server).
-#   audit-off       -- AUDIT_BUS_ID for Mesnie and paacMan. The explicit DISABLED bus.
+#   audit-off       -- AUDIT_BUS_ID for Mesnie, paacMan and pacPack. The explicit DISABLED bus.
 #
 # What is NOT here, and why:
 #   esquire.kc                -- no service references it. Mesnie serves the identity work IN PROCESS through

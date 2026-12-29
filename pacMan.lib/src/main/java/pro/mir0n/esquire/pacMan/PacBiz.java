@@ -15,6 +15,8 @@
  * 12/27/2026 mir0n  v2.0.7 -- the family ugrp, the user group; treeNodes() returns the accounts, the groups and the
  *                   members of the groups; moved() deletes the members who are no longer under the organization of
  *                   the group
+ * 12/28/2026 mir0n  v2.0.7 -- the user group is created: entity, row, insert and audit key userGroup;
+ *                   deleteRestriction(): an organization that still has user groups, a user who still has accounts
  */
 
 package pro.mir0n.esquire.pacMan;
@@ -24,10 +26,13 @@ import jakarta.persistence.Query;
 import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.backend.biz.IEsqBizNode;
 import pro.mir0n.esquire.backend.dto.EsqEntity;
+import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.pacMan.dto.entity.EsqAcct;
+import pro.mir0n.esquire.pacMan.dto.entity.EsqUserGroup;
 import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqUserGroupJpa;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +41,10 @@ import java.util.List;
 public class PacBiz implements IEsqBiz {
 
     private static final String QUERY_INSERT   = "EsqAcctJpa.insertAcct";
+    private static final String QUERY_INSERT_GROUP = "EsqUserGroupJpa.insertGroup";
     private static final String QUERY_CHILDREN = "EsqAcctJpa.userChildren";
+    private static final String QUERY_COUNT_GROUPS = "EsqUserGroupJpa.countGroups";
+    private static final String QUERY_COUNT_ACCTS  = "EsqAcctJpa.countAccts";
     private static final String QUERY_LEFT     = "EsqUserGroupJpa.deleteMembersWhoLeft";
     private static final String QUERY_TREE     = "EsqAcctJpa.findAllForTree";
     private static final String QUERY_GROUPS   = "EsqUserGroupJpa.findAllForTree";
@@ -45,6 +53,7 @@ public class PacBiz implements IEsqBiz {
     private static final String QUERIES        = "biz";
 
     static final String AUDIT_KEY = "account";
+    static final String AUDIT_KEY_GROUP = "userGroup";
 
     private static final String LOCKED = "L";
     private static final String CLOSED = "C";
@@ -78,6 +87,8 @@ public class PacBiz implements IEsqBiz {
         EsqEntity ret = null;
         if (isAcct(kind)) {
             ret = new EsqAcct();
+        } else if (isGroup(kind)) {
+            ret = new EsqUserGroup();
         }
         return ret;
     }
@@ -88,22 +99,30 @@ public class PacBiz implements IEsqBiz {
         if (isAcct(kind)) {
             ret = new EsqAcctJpa();
             ret.setKind(kind);
+        } else if (isGroup(kind)) {
+            ret = new EsqUserGroupJpa();
+            ret.setKind(kind);
         }
         return ret;
     }
 
     @Override
     public void insert(EsqEntityJpa entity, String uid, String correlationId, String requestId) {
-        EsqAcctJpa acct = (EsqAcctJpa) entity;
-        Query query = em.createNamedQuery(QUERY_INSERT);
-        query.setParameter("id", Long.parseLong(acct.getId()));
-        query.setParameter("kind", acct.getKind());
-        query.setParameter("name", acct.getName());
-        query.setParameter("desc", acct.getDesc());
-        query.setParameter("ccy", acct.getCcy());
-        query.setParameter("status", acct.getStatus());
-        query.setParameter("negativeAllowed", acct.getNegativeAllowed());
-        query.setParameter("parentId", acct.getParentId());
+        Query query;
+        if (isGroup(entity.getKind())) {
+            query = em.createNamedQuery(QUERY_INSERT_GROUP);
+        } else {
+            EsqAcctJpa acct = (EsqAcctJpa) entity;
+            query = em.createNamedQuery(QUERY_INSERT);
+            query.setParameter("ccy", acct.getCcy());
+            query.setParameter("status", acct.getStatus());
+            query.setParameter("negativeAllowed", acct.getNegativeAllowed());
+        }
+        query.setParameter("id", Long.parseLong(entity.getId()));
+        query.setParameter("kind", entity.getKind());
+        query.setParameter("name", entity.getName());
+        query.setParameter("desc", entity.getDesc());
+        query.setParameter("parentId", entity.getParentId());
         query.setParameter("uid", uid);
         query.setParameter("correlationId", correlationId);
         query.setParameter("requestId", requestId);
@@ -115,6 +134,27 @@ public class PacBiz implements IEsqBiz {
     @Override
     public void moved(String newPath) {
         em.createNamedQuery(QUERY_LEFT).setParameter("newPath", newPath).executeUpdate();
+    }
+
+    @Override
+    public String deleteRestriction(int kind, String id) {
+        String ret = null;
+        EsqObjectKind holder = EsqObjectKindStorage.getInstance().get(kind);
+        if (holder.isOrg()) {
+            if (hasRows(QUERY_COUNT_GROUPS, id)) {
+                ret = "it still has user groups";
+            }
+        } else if (holder.isUsr()) {
+            if (hasRows(QUERY_COUNT_ACCTS, id)) {
+                ret = "the user still has accounts";
+            }
+        }
+        return ret;
+    }
+
+    private boolean hasRows(String query, String id) {
+        Number count = (Number) em.createNamedQuery(query).setParameter("id", id).getSingleResult();
+        return count.longValue() > 0;
     }
 
     @Override
@@ -157,11 +197,17 @@ public class PacBiz implements IEsqBiz {
         String ret = null;
         if (PacKinds.ACCT.equals(family)) {
             ret = AUDIT_KEY;
+        } else if (PacKinds.GROUP.equals(family)) {
+            ret = AUDIT_KEY_GROUP;
         }
         return ret;
     }
 
     private static boolean isAcct(int kind) {
         return PacKinds.isAcct(EsqObjectKindStorage.getInstance().get(kind));
+    }
+
+    private static boolean isGroup(int kind) {
+        return PacKinds.isGroup(EsqObjectKindStorage.getInstance().get(kind));
     }
 }

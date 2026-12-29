@@ -11,7 +11,7 @@ rem Open test\JaCoCo\framed.html to browse the results.
 rem Prerequisite: Docker running (the *IntegrationTest classes use Testcontainers).
 cd /d "%~dp0"
 
-set "MODULES=pacMan.lib,pacMan,paacMan,blinkyPostern,blinky,hauberk"
+set "MODULES=pacMan.lib,pacMan,paacMan,pacPack,blinkyPostern,blinky,hauberk"
 
 for /d %%D in ("test\JaCoCo\esquire-*") do rd /s /q "%%D"
 

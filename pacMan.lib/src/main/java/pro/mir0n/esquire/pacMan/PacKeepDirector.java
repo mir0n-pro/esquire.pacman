@@ -8,6 +8,7 @@
  *  History:
  * 12/13/2026 mir0n  v2.0.5 -- created: the keep director of pacMan and paacMan: the SQL group audit, the kinds of the family
  *                   acct only
+ * 12/28/2026 mir0n  v2.0.7 -- the kinds of the family ugrp too
  */
 package pro.mir0n.esquire.pacMan;
 
@@ -18,7 +19,7 @@ import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import java.util.HashMap;
 import java.util.Map;
 
-/** The audit keep of a service that writes the account only: the account's kinds, the statements in META-INF/audit. */
+/** The audit keep of a pacMan service: the kinds of the account and of the user group, the statements in META-INF/audit. */
 public final class PacKeepDirector implements IKeepDirector {
 
     private static final String SQL_GROUP = "audit";
@@ -34,6 +35,8 @@ public final class PacKeepDirector implements IKeepDirector {
         for (EsqObjectKind kind : EsqObjectKindStorage.getInstance().getAll()) {
             if (PacKinds.isAcct(kind)) {
                 ret.put(kind.getId(), PacBiz.AUDIT_KEY);
+            } else if (PacKinds.isGroup(kind)) {
+                ret.put(kind.getId(), PacBiz.AUDIT_KEY_GROUP);
             }
         }
         return ret;

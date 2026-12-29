@@ -20,6 +20,7 @@ call helm uninstall esquire-blinky-postern
 call helm uninstall esquire-kcmaster
 call helm uninstall esquire-keysmith
 call helm uninstall esquire-paacman
+call helm uninstall esquire-pacpack
 rem pacMan ran here up to v2.0.0; a cluster still on it holds the release.
 call helm uninstall esquire-pacman
 call helm uninstall esquire-enyman

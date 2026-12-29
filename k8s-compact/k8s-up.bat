@@ -48,7 +48,7 @@ rem :tag image doesn't exist in the local Docker daemon, alias :latest to it.
 rem Lets the kubelet pull the image when the yaml references a stamp that
 rem only exists as :latest (typical for first-time install after a clean
 rem `docker compose build` with no prior k8s-rebuild stamping).
-for %%s in (gateward mesnie pacman paacman aukeep blinky-postern backend) do (
+for %%s in (gateward mesnie pacman paacman pacpack aukeep blinky-postern backend) do (
   call :ensure_tag %%s
 )
 
@@ -102,6 +102,8 @@ echo --- Installing pacman...
 call helm upgrade --install esquire-pacman    charts\esquire-pacman    -f values\pacman.yaml    --reset-then-reuse-values --force-conflicts || exit /b 1
 echo --- Installing paacman ^(account commands over the biz bus^)...
 call helm upgrade --install esquire-paacman   charts\esquire-paacman   -f values\paacman.yaml   --reset-then-reuse-values --force-conflicts || exit /b 1
+echo --- Installing pacpack ^(user groups^)...
+call helm upgrade --install esquire-pacpack   charts\esquire-pacpack   -f values\pacpack.yaml   --reset-then-reuse-values --force-conflicts || exit /b 1
 rem auKeep drains the audit bus. It stays its OWN workload on the compact profile: what compact composes is
 rem the request path, and the audit sink is not on it.
 call helm upgrade --install esquire-aukeep    charts\esquire-aukeep    -f values\aukeep.yaml    --reset-then-reuse-values --force-conflicts || exit /b 1

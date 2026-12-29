@@ -103,7 +103,7 @@ JOB_ANY = 'job=~"esq-.*"'
 # not.
 #
 # Fully anchored by Loki, and covers both targets' naming (docker `esq-gateway`, k8s `gateway`).
-ESQ_SERVICES = ('container=~"(esq-)?(gateway|biztree|enyman|pacman|paacman|keysmith|kcmaster|aukeep|blinky-postern|backend|frontend)"')
+ESQ_SERVICES = ('container=~"(esq-)?(gateway|biztree|enyman|pacman|paacman|pacpack|keysmith|kcmaster|aukeep|blinky-postern|backend|frontend)"')
 
 
 def logs(title, x, y, w, expr, h=9, desc=None):

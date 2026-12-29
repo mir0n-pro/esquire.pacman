@@ -30,6 +30,7 @@
         <module>pacMan.lib</module>
         <module>pacMan</module>
         <module>paacMan</module>
+        <module>pacPack</module>
         <module>blinkyPostern</module>
         <module>blinky</module>
         <module>hauberk</module>

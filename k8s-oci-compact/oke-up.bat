@@ -2,9 +2,9 @@
 rem ===========================================================================
 rem Deploy the SUPER-COMPACT Esquire stack to OKE with prod values overrides.
 rem
-rem Five application processes instead of eight -- Mesnie (enyMan + keySmith +
-rem the identity work), gateWard (the gate + the bizTree cache), paacMan,
-rem blinkyPostern (the blinky app's socket) and the BFF -- so 10 application pods. pacMan does not run here:
+rem Six application processes instead of eight -- Mesnie (enyMan + keySmith +
+rem the identity work), gateWard (the gate + the bizTree cache), paacMan, pacPack,
+rem blinkyPostern (the blinky app's socket) and the BFF -- so 12 application pods. pacMan does not run here:
 rem its image is pushed with the release, so it can be installed when needed.
 rem
 rem SUPER-COMPACT = the compact composition with audit on option (a), DB triggers:
@@ -200,6 +200,12 @@ call helm upgrade --install esquire-mesnie %CHARTS%\esquire-mesnie --force-confl
 echo --- Installing paacman...
 call helm upgrade --install esquire-paacman %CHARTS%\esquire-paacman --force-conflicts ^
   -f values\paacman.yaml ^
+  --set image.tag=%IMAGE_TAG% ^
+  --set db.password=%PG_PW% || exit /b 1
+
+echo --- Installing pacpack...
+call helm upgrade --install esquire-pacpack %CHARTS%\esquire-pacpack --force-conflicts ^
+  -f values\pacpack.yaml ^
   --set image.tag=%IMAGE_TAG% ^
   --set db.password=%PG_PW% || exit /b 1
 

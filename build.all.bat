@@ -6,7 +6,7 @@ rem (build-with-JaCoCo.bat is the coverage run).
 cd /d "%~dp0"
 
 echo ---- jars: the domain ----
-call mvn clean install -Djacoco.skip=true -pl pacMan.lib,pacMan,paacMan,blinkyPostern,blinky,hauberk -am
+call mvn clean install -Djacoco.skip=true -pl pacMan.lib,pacMan,paacMan,pacPack,blinkyPostern,blinky,hauberk -am
 if errorlevel 1 ( echo mvn failed & exit /b 1 )
 
 echo ---- native images: the domain on top of the services2 -mock images ----
@@ -22,6 +22,7 @@ call :native gateward
 echo ---- domain services ----
 docker build -t esquire.pacman pacMan
 docker build -t esquire.paacman paacMan
+docker build -t esquire.pacpack pacPack
 docker build -t esquire.blinky-postern blinkyPostern
 
 echo ---- frontend ----

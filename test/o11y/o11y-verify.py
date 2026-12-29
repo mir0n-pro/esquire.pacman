@@ -22,6 +22,7 @@
 #                   and a meter is looked for over the whole run; paacman in the conditional trace nodes; the trace
 #                   links of esq.gw.outer, esq.postern.outer and messaging.send.duration; a band that reads negative is
 #                   counted again from the totals of the run
+# 12/28/2026 mir0n  v2.0.7 -- the four timers of pacPack and its log stream
 """
 Verify the Esquire observability stack is wired end to end, LIVE.
 
@@ -171,6 +172,8 @@ METERS_CONDITIONAL = [     # legitimately EMPTY until the condition happens -- W
     "esq_svc_key_read_seconds", "esq_svc_key_save_seconds", "esq_svc_key_claims_seconds",
     "esq_svc_acct_read_seconds", "esq_svc_acct_save_seconds", "esq_svc_acct_delete_seconds",
     "esq_svc_acct_tx_seconds",
+    "esq_svc_ugrp_read_seconds", "esq_svc_ugrp_save_seconds", "esq_svc_ugrp_delete_seconds",
+    "esq_svc_ugrp_member_seconds",
     "esq_async_seconds", "herald_keep_apply_seconds",
 ]
 # Declared, real, and NOT reachable by the config this environment runs -- so "never driven" is the wrong words:
@@ -214,7 +217,7 @@ TRACE_NODES_EXPECTED = [     # on the login+tree-load path -- traced by ANY Esqu
     "gateway", "biztree", "esq-backend",
 ]
 TRACE_NODES_CONDITIONAL = [  # traced only on their own op (a KC sync, a permission write, an audit keep) -> WARN when quiet
-    "enyman", "paacman", "pacman", "keysmith", "kcmaster", "aukeep",
+    "enyman", "paacman", "pacpack", "pacman", "keysmith", "kcmaster", "aukeep",
     "blinkypostern",         # a span per socket command -- socket traffic only
 ]
 

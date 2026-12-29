@@ -9,11 +9,13 @@
  * 12/10/2026 mir0n  v2.0.5 -- created: ACCT (the biz family name), KIND_CL_ACCT, KIND_MR_ACCT, KIND_P_ACCT;
  *                   isAcct(kind)
  * 12/27/2026 mir0n  v2.0.7 -- GROUP (the biz family ugrp) and KIND_GROUP
+ * 12/28/2026 mir0n  v2.0.7 -- isGroup(kind), canContain(group, userKind), linkKind(kind), isUserLink(kind)
  */
 
 package pro.mir0n.esquire.pacMan;
 
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
+import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 
 /**
  * The domain's kinds: the biz families they are in, in the kinds file, and the kinds the domain names.
@@ -33,5 +35,25 @@ public final class  PacKinds {
 
     public static boolean isAcct(EsqObjectKind kind) {
         return kind != null && kind.inFamily(ACCT);
+    }
+
+    public static boolean isGroup(EsqObjectKind kind) {
+        return kind != null && kind.inFamily(GROUP);
+    }
+
+    /** True when the kinds file lets {@code group} contain the user kind {@code userKind}. */
+    public static boolean canContain(EsqObjectKind group, int userKind) {
+        //xxx: childKinds of a group name the shortcuts
+        return group.getChildKinds() != null && group.getChildKinds().contains(linkKind(userKind));
+    }
+
+    /** The kind of a shortcut to an entity of {@code kind}. */
+    public static int linkKind(int kind) {
+        return kind + 1;
+    }
+
+    /** True for the kind of a shortcut to a user. */
+    public static boolean isUserLink(int kind) {
+        return kind % 2 == 1 && EsqObjectKindStorage.getInstance().get(kind).isUsr();
     }
 }

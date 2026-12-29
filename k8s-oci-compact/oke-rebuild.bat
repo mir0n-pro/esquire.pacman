@@ -21,9 +21,9 @@ rem                    (vMaj.Min.Micro-YYMM.DDHH).
 rem
 rem Usage:
 rem   oke-rebuild.bat <component>
-rem     components: all | mesnie | gateward | pacman | paacman | blinky-postern | backend
+rem     components: all | mesnie | gateward | pacman | paacman | pacpack | blinky-postern | backend
 rem
-rem Six components, not nine: Mesnie carries enyMan, keySmith and the identity
+rem Seven components, not ten: Mesnie carries enyMan, keySmith and the identity
 rem work, and gateWard carries the gate and the tree cache. pacMan is built and pushed,
 rem but it does not run on OKE.
 rem
@@ -89,12 +89,13 @@ if /i "%TARGET%"=="mesnie"   ( set "SVC=mesnie"   & set "DIR=mesnie"   & goto ta
 if /i "%TARGET%"=="gateward" ( set "SVC=gateward" & set "DIR=gateWard" & goto target_spring )
 if /i "%TARGET%"=="pacman"   ( set "SVC=pacman"   & set "DIR=pacMan"   & goto target_spring )
 if /i "%TARGET%"=="paacman"  ( set "SVC=paacman"  & set "DIR=paacMan"  & goto target_spring )
+if /i "%TARGET%"=="pacpack"  ( set "SVC=pacpack"  & set "DIR=pacPack"  & goto target_spring )
 if /i "%TARGET%"=="blinky-postern" ( set "SVC=blinky-postern" & set "DIR=blinkyPostern" & goto target_spring )
 if /i "%TARGET%"=="backend"  goto target_backend
 
 :usage
 echo Usage: oke-rebuild.bat ^<component^>
-echo   components: all ^| mesnie ^| gateward ^| pacman ^| paacman ^| blinky-postern ^| backend
+echo   components: all ^| mesnie ^| gateward ^| pacman ^| paacman ^| pacpack ^| blinky-postern ^| backend
 exit /b 1
 
 rem ---------------------------------------------------------------------------
@@ -104,13 +105,14 @@ rem dependency order: the independents first, then the gate, then backend (which
 rem on the gate + KC). Same shape ..\k8s-compact\k8s-rebuild.bat uses.
 echo --- [mvn] building all Spring services...
 pushd ..
-call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
+call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,pacPack,blinkyPostern -am
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
 
 set "SVC=mesnie"   & set "DIR=mesnie"   & call :do_spring & if errorlevel 1 goto fail
 set "SVC=pacman"   & set "DIR=pacMan"   & call :do_spring & if errorlevel 1 goto fail
 set "SVC=paacman"  & set "DIR=paacMan"  & call :do_spring & if errorlevel 1 goto fail
+set "SVC=pacpack"  & set "DIR=pacPack"  & call :do_spring & if errorlevel 1 goto fail
 set "SVC=gateward" & set "DIR=gateWard" & call :do_spring & if errorlevel 1 goto fail
 set "SVC=blinky-postern" & set "DIR=blinkyPostern" & call :do_spring & if errorlevel 1 goto fail
 call :do_backend

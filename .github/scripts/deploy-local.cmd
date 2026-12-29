@@ -17,7 +17,7 @@ rem
 rem It then UNINSTALLS the releases belonging to the other topology. Without that
 rem both shapes run at once on one bus and one database: Mesnie and enyMan/keySmith
 rem/kcMaster all subscribed to the entity-broadcast topic, with nothing failing to
-rem say so. The releases the two shapes SHARE (pacman, paacman, aukeep, backend and
+rem say so. The releases the two shapes SHARE (pacman, paacman, pacpack, aukeep, backend and
 rem the infra) keep their names in both trees, so the up-script simply upgrades them
 rem into the chosen shape -- only the shape-specific ones have to go.
 rem

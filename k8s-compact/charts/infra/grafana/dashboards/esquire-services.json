@@ -235,7 +235,7 @@
       "type": "loki",
       "uid": "esq-loki"
      },
-     "expr": "{job=~\"esq-.*\", container=~\"(esqc?-)?(gateward|mesnie|pacman|paacman|aukeep|blinky-postern|backend|frontend)\"} | detected_level =~ \"warn|error\"",
+     "expr": "{job=~\"esq-.*\", container=~\"(esqc?-)?(gateward|mesnie|pacman|paacman|pacpack|aukeep|blinky-postern|backend|frontend)\"} | detected_level =~ \"warn|error\"",
      "queryType": "range"
     }
    ],

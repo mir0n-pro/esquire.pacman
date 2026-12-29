@@ -34,6 +34,8 @@ backends:
   enymanPort: 3003
   pacmanHost: esquire-pacman-pacman
   pacmanPort: 3003
+  pacpackHost: esquire-pacpack-pacpack
+  pacpackPort: 3003
   # the service the biz routes go to (GW_BIZ_SERVICE): empty = the gateway's default
   # (paacman, over the biz bus); pacman = over HTTP
   bizService: ""

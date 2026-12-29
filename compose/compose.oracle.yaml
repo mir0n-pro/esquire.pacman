@@ -1,6 +1,6 @@
 # Oracle overlay for the main Esquire stack.
 #
-# Points the data services (bizTree, enyMan, pacMan, paacMan, keySmith) and the audit (auKeep) at a LOCAL Oracle that runs
+# Points the data services (bizTree, enyMan, pacMan, paacMan, pacPack, keySmith) and the audit (auKeep) at a LOCAL Oracle that runs
 # on the host, OUTSIDE docker (host.docker.internal:1521/MIR0N, esq2025/q) by activating the
 # `dev-oracle` Spring profile. Everything else -- Keycloak (/kc-auth:8081 + realm import), kcMaster,
 # ActiveMQ, the gateway, the BFF -- is inherited UNCHANGED from compose.yaml, so hauberk.properties
@@ -10,10 +10,10 @@
 #
 #   # bring the whole stack up on Oracle (postgres container is defined by compose.yaml but unused):
 #   docker compose -f compose.yaml -f compose.oracle.yaml up -d --no-build \
-#       --force-recreate biztree enyman pacman paacman keysmith aukeep gateway
+#       --force-recreate biztree enyman pacman paacman pacpack keysmith aukeep gateway
 #
 #   # roll back to postgres (recreate the same services WITHOUT this overlay):
-#   docker compose -f compose.yaml up -d --no-build --force-recreate biztree enyman pacman paacman keysmith aukeep gateway
+#   docker compose -f compose.yaml up -d --no-build --force-recreate biztree enyman pacman paacman pacpack keysmith aukeep gateway
 #
 # Notes:
 #   - Oracle is external to docker; the host Oracle DB (schema + Test House seed) must be up + seeded.
@@ -47,6 +47,13 @@ services:
       - DB_PAACMAN_HOST=host.docker.internal
       - DB_PAACMAN_PORT=1521
       - DB_PAACMAN_NAME=MIR0N
+      - DB_DATAKEEP_URL=jdbc:oracle:thin:@//host.docker.internal:1521/MIR0N
+  pacpack:
+    environment:
+      - DB_PACPACK_VENDOR=dev-oracle
+      - DB_PACPACK_HOST=host.docker.internal
+      - DB_PACPACK_PORT=1521
+      - DB_PACPACK_NAME=MIR0N
       - DB_DATAKEEP_URL=jdbc:oracle:thin:@//host.docker.internal:1521/MIR0N
   keysmith:
     environment:

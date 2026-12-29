@@ -29,6 +29,7 @@ call helm uninstall esquire-blinky-postern
 call helm uninstall esquire-mesnie
 call helm uninstall esquire-pacman
 call helm uninstall esquire-paacman
+call helm uninstall esquire-pacpack
 
 rem The classic releases this stack replaces. A cluster that ran classic before still holds
 rem them: the gate and the tree cache that gateWard absorbed, and the identity trio that

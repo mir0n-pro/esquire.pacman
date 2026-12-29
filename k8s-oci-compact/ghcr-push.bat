@@ -4,10 +4,10 @@ setlocal
 rem === ghcr-push.bat -- multi-arch build + push to ghcr.io/mir0n-pro (SUPER-COMPACT) ===
 rem
 rem Usage:
-rem   ghcr-push.bat                  push ALL 9 images
+rem   ghcr-push.bat                  push ALL 10 images
 rem   ghcr-push.bat backend          push only the BFF (multi-stage; explorer SPA baked in)
 rem   ghcr-push.bat <service>        push a single Spring service
-rem                                  (mesnie | gateward | pacman | paacman | blinky-postern)
+rem                                  (mesnie | gateward | pacman | paacman | pacpack | blinky-postern)
 rem   ghcr-push.bat <infra>          push a single infra image
 rem                                  (postgres | keycloak | activemq)
 rem
@@ -57,6 +57,7 @@ rem     pacman\           (this repository)
 rem       pacMan.lib\     (Dockerfile.domain: the domain on top of a native image)
 rem       pacMan\         (Dockerfile + target\*.jar)
 rem       paacMan\
+rem       pacPack\
 rem       blinkyPostern\
 rem       k8s-oci-compact\ (this script)
 rem     explorer2\backend\ (Dockerfile -- multi-stage; SPA baked in)
@@ -79,10 +80,11 @@ if /i "%TARGET%"=="mesnie"     ( set "SVC_LOWER=mesnie"   & set "SVC_DIR=mesnie"
 if /i "%TARGET%"=="gateward"   ( set "SVC_LOWER=gateward" & set "SVC_DIR=gateWard" & goto target_spring )
 if /i "%TARGET%"=="pacman"     ( set "SVC_LOWER=pacman"   & set "SVC_DIR=pacMan"   & goto target_spring )
 if /i "%TARGET%"=="paacman"    ( set "SVC_LOWER=paacman"  & set "SVC_DIR=paacMan"  & goto target_spring )
+if /i "%TARGET%"=="pacpack"    ( set "SVC_LOWER=pacpack"  & set "SVC_DIR=pacPack"  & goto target_spring )
 if /i "%TARGET%"=="blinky-postern" ( set "SVC_LOWER=blinky-postern" & set "SVC_DIR=blinkyPostern" & goto target_spring )
 
 echo ERROR: unknown target "%TARGET%"
-echo Valid: all ^| backend ^| mesnie ^| gateward ^| pacman ^| paacman ^| blinky-postern ^| postgres ^| keycloak ^| activemq
+echo Valid: all ^| backend ^| mesnie ^| gateward ^| pacman ^| paacman ^| pacpack ^| blinky-postern ^| postgres ^| keycloak ^| activemq
 exit /b 1
 
 :target_all
@@ -97,6 +99,8 @@ if errorlevel 1 exit /b 1
 call :pushSpring pacman    pacMan
 if errorlevel 1 exit /b 1
 call :pushSpring paacman   paacMan
+if errorlevel 1 exit /b 1
+call :pushSpring pacpack   pacPack
 if errorlevel 1 exit /b 1
 call :pushSpring gateward  gateWard
 if errorlevel 1 exit /b 1

@@ -1,0 +1,23 @@
+services:
+  pacpack:
+    build:
+      context: .
+    image: esquire.pacpack
+    ports:
+      - "3010:3010"
+    environment:
+      - PACPACK_PORT=3010
+      - LOG_LEVEL_ROOT=ERROR
+      - LOG_LEVEL_SF=ERROR
+      - LOG_LEVEL_MIR0N=DEBUG
+      - DB_PACPACK_VENDOR=dev-postgres
+      - DB_PACPACK_PORT=5432
+      - DB_PACPACK_HOST=host.docker.internal
+      - DB_PACPACK_USERNAME=esq2025
+      - DB_PACPACK_PASSWORD=q
+    command: ["java", "-jar", "app.jar"]
+    networks:
+      - esquirenet
+networks:
+  esquirenet:
+    driver: "bridge"

@@ -91,16 +91,17 @@ if /i "%TARGET%"=="kcmaster" ( set "DIR=kcMaster"&set "SVC=kcmaster"&goto target
 if /i "%TARGET%"=="aukeep"   ( set "DIR=auKeep"&set "SVC=aukeep"&goto target_native )
 if /i "%TARGET%"=="pacman"   ( set "DIR=pacMan"&goto target_java )
 if /i "%TARGET%"=="paacman"  ( set "DIR=paacMan"&goto target_java )
+if /i "%TARGET%"=="pacpack"  ( set "DIR=pacPack"&goto target_java )
 if /i "%TARGET%"=="blinky-postern" ( set "DIR=blinkyPostern"&goto target_java )
 
 echo ERROR: unknown target "%TARGET%"
-echo Valid: all ^| backend ^| frontend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| keysmith ^| kcmaster ^| aukeep ^| blinky-postern
+echo Valid: all ^| backend ^| frontend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| pacpack ^| keysmith ^| kcmaster ^| aukeep ^| blinky-postern
 exit /b 1
 
 :target_all
 echo [mvn] building pacMan.lib and the domain services...
 pushd ..
-call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
+call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,pacPack,blinkyPostern -am
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
 set "DIR=gateway"  & set "SVC=gateway"  & call :build_native
@@ -118,6 +119,8 @@ if errorlevel 1 exit /b 1
 set "DIR=pacMan"   & call :build_java
 if errorlevel 1 exit /b 1
 set "DIR=paacMan"  & call :build_java
+if errorlevel 1 exit /b 1
+set "DIR=pacPack"  & call :build_java
 if errorlevel 1 exit /b 1
 set "DIR=blinkyPostern" & call :build_java
 if errorlevel 1 exit /b 1

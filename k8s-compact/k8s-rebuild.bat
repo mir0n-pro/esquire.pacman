@@ -8,7 +8,7 @@ rem Usage:
 rem   k8s-rebuild.bat                  rebuild all images (java services + backend)
 rem   k8s-rebuild.bat backend          rebuild only explorer/backend (SPA + BFF)
 rem   k8s-rebuild.bat <service>        rebuild a single Spring service
-rem                                    (gateward, mesnie, pacman, paacman, aukeep, blinky-postern)
+rem                                    (gateward, mesnie, pacman, paacman, pacpack, aukeep, blinky-postern)
 rem
 rem Flags (must come AFTER the target):
 rem   --no-cache                       pass --no-cache to docker compose build
@@ -81,6 +81,7 @@ if /i "%TARGET%"=="gateward" ( set "SVC=gateward"&set "DIR=gateWard"&goto target
 if /i "%TARGET%"=="mesnie"   ( set "SVC=mesnie"&set "DIR=mesnie"&goto target_one )
 if /i "%TARGET%"=="pacman"   ( set "SVC=pacman"&set "DIR=pacMan"&goto target_one )
 if /i "%TARGET%"=="paacman"  ( set "SVC=paacman"&set "DIR=paacMan"&goto target_one )
+if /i "%TARGET%"=="pacpack"  ( set "SVC=pacpack"&set "DIR=pacPack"&goto target_one )
 if /i "%TARGET%"=="aukeep"   ( set "SVC=aukeep"&set "DIR=auKeep"&goto target_one )
 if /i "%TARGET%"=="blinky-postern" ( set "SVC=blinky-postern"&set "DIR=blinkyPostern"&goto target_one )
 
@@ -91,7 +92,7 @@ exit /b 1
 rem One mvn pass for all Spring services from the parent pom.
 echo [mvn] building all Spring services...
 pushd ..
-call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
+call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,pacPack,blinkyPostern -am
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
 
@@ -197,6 +198,9 @@ set "SVC=pacman"&set "DIR=pacMan"
 call :one
 if errorlevel 1 exit /b 1
 set "SVC=paacman"&set "DIR=paacMan"
+call :one
+if errorlevel 1 exit /b 1
+set "SVC=pacpack"&set "DIR=pacPack"
 call :one
 if errorlevel 1 exit /b 1
 set "SVC=aukeep"&set "DIR=auKeep"

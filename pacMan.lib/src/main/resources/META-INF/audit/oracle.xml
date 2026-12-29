@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    The audit-log SQL of the account, Oracle dialect.
+    The audit-log SQL of the account and the user group, Oracle dialect.
     The MERGE has the form every audit statement has in esquire-audit's file of the same name; its ON clause
     must stay in step with the db.seed dedup overlay.
     The keep reads both files as one set.
@@ -18,6 +18,18 @@
  VALUES
    (:action, TO_NUMBER(:entityId), :kind, :name, :balance, :ccy, :status, TO_NUMBER(:parentId),
     :desc, TO_DATE(NULLIF(:fundedDate,''),'YYYY-MM-DD'), :negativeAllowed,
+    :changeNo, :crl, :req, :uid, :actionTs)
+    ]]></statement>
+
+    <statement key="userGroup"><![CDATA[
+ MERGE INTO esq_user_group_log d
+ USING (SELECT TO_NUMBER(:entityId) AS pk, :changeNo AS change_no FROM dual) s
+ ON (d.usgl_pk = s.pk AND d.usgl_change_no = s.change_no)
+ WHEN NOT MATCHED THEN INSERT
+   (usgl_action, usgl_pk, usgl_et_pk, usgl_name, usgl_org_pk, usgl_desc,
+    usgl_change_no, usgl_crl_id, usgl_req_id, usgl_uid, usgl_action_ts)
+ VALUES
+   (:action, TO_NUMBER(:entityId), :kind, :name, TO_NUMBER(:parentId), :desc,
     :changeNo, :crl, :req, :uid, :actionTs)
     ]]></statement>
 

@@ -26,6 +26,8 @@ data:
   ENYMAN_PORT:          {{ .Values.backends.enymanPort | quote }}
   PACMAN_HOST:          {{ .Values.backends.pacmanHost | quote }}
   PACMAN_PORT:          {{ .Values.backends.pacmanPort | quote }}
+  PACPACK_HOST:         {{ .Values.backends.pacpackHost | quote }}
+  PACPACK_PORT:         {{ .Values.backends.pacpackPort | quote }}
   {{- if .Values.backends.bizService }}
   GW_BIZ_SERVICE:       {{ .Values.backends.bizService | quote }}
   {{- end }}

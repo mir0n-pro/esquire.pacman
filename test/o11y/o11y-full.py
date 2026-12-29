@@ -8,6 +8,7 @@
 #  History:
 # 12/25/2026 mir0n  created: every business operation, the socket, the standby pacMan and the three failures (broker
 #                   down, move failed, move refused), so that o11y-verify can FAIL a meter which stayed empty
+# 12/28/2026 mir0n  v2.0.7 -- the user group: create, add a user, read, save, remove the user, delete
 """
 THE FULL DRIVE. Run after o11y-drive.py, on a LOCAL stack only: it writes, stops the broker and restarts services.
 
@@ -30,6 +31,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 HAUBERK = os.path.abspath(os.path.join(HERE, "..", "..", "hauberk"))
 ORG, CLIENT, MERCHANT, ACCT_CLIENT, ACCT_MERCHANT = 20, 34, 36, 50, 52
+GROUP, CLIENT_LINK = 60, 35
 TEST_OFFICE = "Test House"
 SOCKET_OFFICE = "hauberk-office-smoke"
 CROSSED_MOVES = 3
@@ -168,6 +170,19 @@ def wait_answer(kind, entity_id, seconds=180):
     return ret
 
 
+def group(made, office, client, stamp):
+    """A user group: every operation of its service."""
+    grp = new(GROUP, office, {"name": "o11y-g-" + stamp, "desc": "o11y test"}, "create a user group")
+    made.append((GROUP, grp))
+    api("POST", "/esq-ugrp?kind=%d&id=%s&cmd=add&usr_id=%s" % (GROUP, grp, client), label="add the client to the group")
+    api("GET", "/esq-cmd?kind=%d&id=%s" % (GROUP, grp), label="read the group")
+    api("POST", "/esq-cmd-save?kind=%d&id=%s&cmd=save" % (GROUP, grp), {"desc": "changed"}, "save the group")
+    api("POST", "/esq-cmd-del?kind=%d&id=%s~%s&cmd=delete" % (CLIENT_LINK, grp, client),
+        label="remove the client from the group")
+    if api("POST", "/esq-cmd-del?kind=%d&id=%s&cmd=delete" % (GROUP, grp), label="delete the group")[0] == 200:
+        made.remove((GROUP, grp))
+
+
 def business(made, root, stamp):
     a = new(ORG, root, {"name": "o11y-a-" + stamp, "desc": "o11y test"}, "create an organization")
     b = new(ORG, root, {"name": "o11y-b-" + stamp, "desc": "o11y test"}, "create a second organization")
@@ -186,6 +201,8 @@ def business(made, root, stamp):
     money(ACCT_CLIENT, usd, {"typeId": 2, "amount": -60}, "withdrawal")
     api("GET", "/esq-cmd?kind=%d&id=%s" % (ACCT_CLIENT, usd), label="read the account")
     api("POST", "/esq-cmd-save?kind=%d&id=%s&cmd=save" % (ACCT_CLIENT, usd), {"status": "C"}, "close the account")
+
+    group(made, a, client, stamp)
 
     api("GET", "/esq-cmd?kind=%d&id=%s" % (CLIENT, client), label="read the client")
     api("POST", "/esq-cmd-save?kind=%d&id=%s&cmd=save" % (CLIENT, client), {"desc": "changed"}, "save the client")

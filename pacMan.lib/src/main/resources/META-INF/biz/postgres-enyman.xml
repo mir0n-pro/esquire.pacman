@@ -13,6 +13,13 @@
         </query>
     </named-native-query>
 
+    <named-native-query name="EsqUserGroupJpa.insertGroup">
+        <query>
+ INSERT INTO esq_user_group (usg_pk, usg_et_pk, usg_name, usg_desc, usg_org_pk, usg_crl_id, usg_req_id, usg_uid)
+ VALUES (CAST(:id AS bigint), :kind, :name, :desc, CAST(:parentId AS bigint), :correlationId, :requestId, :uid)
+        </query>
+    </named-native-query>
+
     <named-native-query name="EsqAcctJpa.userChildren" result-set-mapping="EsqAcctNodeMapping">
         <query>
  SELECT acc_pk
@@ -37,6 +44,18 @@
 
     <!-- After a move: a user is a member only under the organization of the group. The path of the group is the one
          of its organization. -->
+    <named-native-query name="EsqUserGroupJpa.countGroups">
+        <query>
+ SELECT COUNT(*) FROM esq_user_group WHERE usg_org_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqAcctJpa.countAccts">
+        <query>
+ SELECT COUNT(*) FROM esq_account WHERE acc_usr_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
     <named-native-query name="EsqUserGroupJpa.deleteMembersWhoLeft">
         <query>
  DELETE FROM esq_usr_usg

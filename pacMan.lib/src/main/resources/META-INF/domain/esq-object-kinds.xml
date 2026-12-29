@@ -190,6 +190,7 @@
       </listHeaders>
       <childKinds>
         <kind>20</kind>
+        <kind>60</kind>
       </childKinds>
       <commands>
         <command>move</command>
@@ -268,6 +269,7 @@
       <treeFlags>b</treeFlags>
       <commands>
         <command>key</command>
+        <command>delete</command>
       </commands>
     </kind>
 
@@ -321,6 +323,7 @@
       <address>true</address>
       <commands>
         <command>key</command>
+        <command>delete</command>
       </commands>
     </kind>
 
@@ -373,6 +376,7 @@
       <address>true</address>
       <commands>
         <command>key</command>
+        <command>delete</command>
       </commands>
     </kind>
 
@@ -497,8 +501,9 @@
       <desc>User group entity</desc>
       <icon>img/folders/group.3.ico</icon>
       <ugrp>true</ugrp>
-      <listOnly>true</listOnly>
-      <detailed>false</detailed>
+      <newAction>Add</newAction>
+      <deleteAction>Remove</deleteAction>
+      <detailed>true</detailed>
       <childrenDetailed>true</childrenDetailed>
       <treeFlags>BTb</treeFlags>
       <listHeaders>
@@ -516,6 +521,9 @@
         <kind>35</kind>
         <kind>37</kind>
       </childKinds>
+      <commands>
+        <command>delete</command>
+      </commands>
       <pathParentOnly>true</pathParentOnly>
     </kind>
 

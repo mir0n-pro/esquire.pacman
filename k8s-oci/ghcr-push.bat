@@ -4,10 +4,10 @@ setlocal
 rem === ghcr-push.bat -- multi-arch build + push to ghcr.io/mir0n-pro ===
 rem
 rem Usage:
-rem   ghcr-push.bat                  push ALL 11 images
+rem   ghcr-push.bat                  push ALL 12 images
 rem   ghcr-push.bat backend          push only the BFF (multi-stage; explorer SPA baked in)
 rem   ghcr-push.bat <service>        push a single Spring service
-rem                                  (gateway | biztree | enyman | pacman | paacman | keysmith | kcmaster | blinky-postern)
+rem                                  (gateway | biztree | enyman | pacman | paacman | pacpack | keysmith | kcmaster | blinky-postern)
 rem   ghcr-push.bat <infra>          push a single infra image
 rem                                  (postgres | keycloak | activemq)
 rem
@@ -57,6 +57,7 @@ rem     pacman\           (this repository)
 rem       pacMan.lib\     (Dockerfile.domain: the domain on top of a native image)
 rem       pacMan\         (Dockerfile + target\*.jar)
 rem       paacMan\
+rem       pacPack\
 rem       blinkyPostern\
 rem       k8s-oci\        (this script)
 rem     explorer2\backend\ (Dockerfile -- multi-stage; SPA baked in)
@@ -80,12 +81,13 @@ if /i "%TARGET%"=="biztree"    ( set "SVC_LOWER=biztree"  & set "SVC_DIR=bizTree
 if /i "%TARGET%"=="enyman"     ( set "SVC_LOWER=enyman"   & set "SVC_DIR=enyMan"   & goto target_spring )
 if /i "%TARGET%"=="pacman"     ( set "SVC_LOWER=pacman"   & set "SVC_DIR=pacMan"   & goto target_spring )
 if /i "%TARGET%"=="paacman"    ( set "SVC_LOWER=paacman"  & set "SVC_DIR=paacMan"  & goto target_spring )
+if /i "%TARGET%"=="pacpack"    ( set "SVC_LOWER=pacpack"  & set "SVC_DIR=pacPack"  & goto target_spring )
 if /i "%TARGET%"=="blinky-postern" ( set "SVC_LOWER=blinky-postern" & set "SVC_DIR=blinkyPostern" & goto target_spring )
 if /i "%TARGET%"=="keysmith"   ( set "SVC_LOWER=keysmith" & set "SVC_DIR=keySmith" & goto target_spring )
 if /i "%TARGET%"=="kcmaster"   ( set "SVC_LOWER=kcmaster" & set "SVC_DIR=kcMaster" & goto target_spring )
 
 echo ERROR: unknown target "%TARGET%"
-echo Valid: all ^| backend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| keysmith ^| kcmaster ^| blinky-postern ^| postgres ^| keycloak ^| activemq
+echo Valid: all ^| backend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| pacpack ^| keysmith ^| kcmaster ^| blinky-postern ^| postgres ^| keycloak ^| activemq
 exit /b 1
 
 :target_all
@@ -94,6 +96,7 @@ call :pushSpring biztree   bizTree
 call :pushSpring enyman    enyMan
 call :pushSpring pacman    pacMan
 call :pushSpring paacman   paacMan
+call :pushSpring pacpack   pacPack
 call :pushSpring keysmith  keySmith
 call :pushSpring kcmaster  kcMaster
 call :pushSpring gateway   gateway

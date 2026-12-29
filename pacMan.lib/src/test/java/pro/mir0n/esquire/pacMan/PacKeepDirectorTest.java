@@ -18,18 +18,21 @@ class PacKeepDirectorTest {
     }
 
     @Test
-    @DisplayName("the account's kinds only, each with the account's statement")
-    void kinds_areTheAccountsOnly() {
+    @DisplayName("the kinds of the account and of the user group, each with its own statement")
+    void kinds_areTheDomainsOnly() {
         assertThat(director.kinds()).containsKeys(PacKinds.KIND_CL_ACCT, PacKinds.KIND_MR_ACCT, PacKinds.KIND_P_ACCT)
+                .containsEntry(PacKinds.KIND_CL_ACCT, "account").containsEntry(PacKinds.KIND_GROUP, "userGroup")
                 .doesNotContainKeys(20, 34);
-        assertThat(director.kinds().values()).containsOnly(new PacBiz().auditKey(PacKinds.ACCT));
+        assertThat(director.kinds().values()).containsOnly("account", "userGroup");
     }
 
     @Test
-    @DisplayName("the statement it names is in this library, for both databases")
+    @DisplayName("the statements it names are in this library, for both databases")
     void statement_isInTheLibrary() {
         KeepSqlStore sql = new KeepSqlStore(director.sqlGroup());
-        assertThat(sql.has("postgres", "account")).isTrue();
-        assertThat(sql.has("oracle", "account")).isTrue();
+        for (String key : director.kinds().values()) {
+            assertThat(sql.has("postgres", key)).as(key).isTrue();
+            assertThat(sql.has("oracle", key)).as(key).isTrue();
+        }
     }
 }

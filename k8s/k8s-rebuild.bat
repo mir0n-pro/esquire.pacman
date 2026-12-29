@@ -8,7 +8,7 @@ rem Usage:
 rem   k8s-rebuild.bat                  rebuild all images (java services + backend)
 rem   k8s-rebuild.bat backend          rebuild only explorer/backend (SPA + BFF)
 rem   k8s-rebuild.bat <service>        rebuild a single Spring service
-rem                                    (gateway, biztree, enyman, pacman, paacman, keysmith, kcmaster,
+rem                                    (gateway, biztree, enyman, pacman, paacman, pacpack, keysmith, kcmaster,
 rem                                     blinky-postern)
 rem
 rem Flags (must come AFTER the target):
@@ -83,20 +83,21 @@ if /i "%TARGET%"=="biztree"  ( set "SVC=biztree"&set "DIR=bizTree"&goto target_o
 if /i "%TARGET%"=="enyman"   ( set "SVC=enyman"&set "DIR=enyMan"&goto target_one )
 if /i "%TARGET%"=="pacman"   ( set "SVC=pacman"&set "DIR=pacMan"&goto target_one )
 if /i "%TARGET%"=="paacman"  ( set "SVC=paacman"&set "DIR=paacMan"&goto target_one )
+if /i "%TARGET%"=="pacpack"  ( set "SVC=pacpack"&set "DIR=pacPack"&goto target_one )
 if /i "%TARGET%"=="keysmith" ( set "SVC=keysmith"&set "DIR=keySmith"&goto target_one )
 if /i "%TARGET%"=="kcmaster" ( set "SVC=kcmaster"&set "DIR=kcMaster"&goto target_one )
 if /i "%TARGET%"=="aukeep"   ( set "SVC=aukeep"&set "DIR=auKeep"&goto target_one )
 if /i "%TARGET%"=="blinky-postern" ( set "SVC=blinky-postern"&set "DIR=blinkyPostern"&goto target_one )
 
 echo ERROR: unknown target "%TARGET%"
-echo Valid: all ^| backend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| keysmith ^| kcmaster ^| aukeep ^| blinky-postern
+echo Valid: all ^| backend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| pacpack ^| keysmith ^| kcmaster ^| aukeep ^| blinky-postern
 exit /b 1
 
 :target_all
 rem One mvn pass for all Spring services from the parent pom.
 echo [mvn] building all Spring services...
 pushd ..
-call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
+call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,pacPack,blinkyPostern -am
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
 
@@ -196,6 +197,9 @@ set "SVC=pacman"&set "DIR=pacMan"
 call :one
 if errorlevel 1 exit /b 1
 set "SVC=paacman"&set "DIR=paacMan"
+call :one
+if errorlevel 1 exit /b 1
+set "SVC=pacpack"&set "DIR=pacPack"
 call :one
 if errorlevel 1 exit /b 1
 set "SVC=keysmith"&set "DIR=keySmith"

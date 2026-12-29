@@ -583,6 +583,79 @@ services:
     networks:
       - esquirenet
 
+  pacpack:
+    container_name: esq-pacpack
+    build:
+      context: ../pacPack
+    image: esquire.pacpack
+    ports:
+      - "3010:3010"
+    environment:
+      - PACPACK_PORT=3010
+      - LOG_LEVEL_ROOT=ERROR
+      - LOG_LEVEL_SF=ERROR
+      # I49 knob: o11y-log-off/on.bat set this OFF / INFO. Keep overridable or both arms run identical.
+      - LOG_LEVEL_MIR0N=${LOG_LEVEL_MIR0N:-DEBUG}
+      - LOG_LEVEL_DEVELOP=${LOG_LEVEL_DEVELOP:-DEBUG}
+      - LOG_LEVEL_MSG=${LOG_LEVEL_MSG:-INFO}
+      - LOG_LEVEL_AMQ=${LOG_LEVEL_AMQ:-INFO}
+      - LOG_LEVEL_JMS=${LOG_LEVEL_JMS:-INFO}
+      - DEVELOP_LOG_PATH=logs/pacPack-develop.log
+      - MSG_LOG_PATH=logs/pacPack-msg.log
+      # Distributed tracing (v1.2.11 O2) -- OFF by default; the o11y profile brings up the collector + Tempo.
+      # Enable end-to-end: ESQ_OBSERVABILITY_ENABLED=true docker compose --profile o11y up -d --force-recreate
+      - ESQ_OBSERVABILITY_ENABLED=${ESQ_OBSERVABILITY_ENABLED:-false}
+      # per-pillar enable (I41): default to master; set ESQ_TRACING_ENABLED=false for metrics-only (mesh case)
+      - ESQ_TRACING_ENABLED=${ESQ_TRACING_ENABLED:-${ESQ_OBSERVABILITY_ENABLED:-false}}
+      - ESQ_METRICS_ENABLED=${ESQ_METRICS_ENABLED:-${ESQ_OBSERVABILITY_ENABLED:-false}}
+      - ESQ_METRICS_HISTOGRAMS=${ESQ_METRICS_HISTOGRAMS:-false}
+      - ESQ_METRICS_BANDWIDTH=${ESQ_METRICS_BANDWIDTH:-true}
+      - ESQ_METRICS_BUSINESS=${ESQ_METRICS_BUSINESS:-true}
+      - ESQ_MSG_BUS_ALIVE_TRACE=${ESQ_MSG_BUS_ALIVE_TRACE:-false}   # RR liveness heartbeat spans -- OFF by default on every target (I14); opt in via this env
+      - ESQ_OTLP_ENDPOINT=${ESQ_OTLP_ENDPOINT:-http://otel-collector:4318/v1/traces}
+      - ESQ_TRACING_SAMPLING_RATIO=${ESQ_TRACING_SAMPLING_RATIO:-1.0}
+      - ESQ_TRACING_MARKS_ENABLED=${ESQ_TRACING_MARKS_ENABLED:-true}
+      - ESQ_TRACING_EXCLUDED_PATHS=${ESQ_TRACING_EXCLUDED_PATHS:-/actuator}
+      - TOPOLOGY_IMPORT=optional:file:/etc/esquire/topology.yml
+      - DB_PACPACK_VENDOR=${DB_PACPACK_VENDOR:-dev-postgres}
+      - DB_PACPACK_PORT=${DB_PACPACK_PORT:-5432}
+      - DB_PACPACK_NAME=${DB_PACPACK_NAME:-esq2025}
+      - DB_PACPACK_HOST=${DB_PACPACK_HOST:-postgres}
+      - DB_PACPACK_USERNAME=esq2025
+      - DB_PACPACK_PASSWORD=q
+      # Messaging
+      - ENTITY_BUS_ID=esquire.entity
+      - ENTITY_SLOT_ID=entity
+      - ENTITY_BROADCAST_PUBLISHER_POOL_SIZE=0
+      # v1.2.10 send-retry on the entity broadcast bus: ON for docker (block mode -- retry until the broker recovers)
+      - ENTITY_BROADCAST_SEND_RETRY=true
+      - ENTITY_BROADCAST_SEND_RETRY_BACKOFF_SEC=1,2,5,5
+      - ENTITY_BROADCAST_SEND_RETRY_MAX_ATTEMPTS=0
+      # v1.2.10 worker-pool mode (platform | virtual | virtual-per-task; default platform -- UNVALIDATED, see HA doc 5.5)
+      - ESQ_VIRTUAL_THREADS=${ESQ_VIRTUAL_THREADS:-false}
+      # v1.2.8 audit logging (x-rod). pacPack owns user group UPDATE / DELETE -> esq_user_group_log.
+      # Per-vendor buses -- pick the sink by id (see enyMan for the full set). Demo = the bus -> auKeep.
+      - AUDIT_BUS_ID=${AUDIT_BUS_ID:-audit-c}
+      - AUDIT_SLOT_ID=audit
+      - AUDIT_POOL_SIZE=${AUDIT_POOL_SIZE:-4}
+      - AUDIT_POOL_MODE=${AUDIT_POOL_MODE:-platform}
+      - AUDIT_FEED_CAPACITY=${AUDIT_FEED_CAPACITY:-4096}
+      - DB_DATAKEEP_URL=${DB_DATAKEEP_URL:-jdbc:postgresql://postgres:5432/esq2025}
+      - DB_DATAKEEP_USERNAME=${DB_DATAKEEP_USERNAME:-esq2025}
+      - DB_DATAKEEP_PASSWORD=${DB_DATAKEEP_PASSWORD:-q}
+      - DB_DATAKEEP_POOL_SIZE=${DB_DATAKEEP_POOL_SIZE:-2}
+    command: ["java", "-jar", "app.jar"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      activemq:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+      - ./topology/esquire-topology.yml:/etc/esquire/topology.yml:ro
+    networks:
+      - esquirenet
+
   aukeep:
     container_name: esq-aukeep
     build:

@@ -29,6 +29,7 @@
 #                   this tree and the sibling services2
 # 12/25/2026 mir0n  v2.0.6 -- the full run (O11Y_FULL, O11Y_SINCE): a meter is looked for over the whole run, and one
 #                   that is not proven ends the script with an error
+# 12/28/2026 mir0n  v2.0.7 -- the four spans of pacPack described
 """
 The Esquire o11y ASSET INVENTORY -- one row per signal we collect, with its coverage.
 
@@ -300,6 +301,12 @@ DESC = {
     "esq.svc.acct.read": ("@EsqTraced on the pacMan account read.", "Span + timer for an account read."),
     "esq.svc.acct.save": ("@EsqTraced on the pacMan account save.", "Span + timer for an account write."),
     "esq.svc.acct.delete": ("@EsqTraced on the pacMan account delete.", "Span + timer for an account delete."),
+    # pacPack user groups
+    "esq.svc.ugrp.read": ("@EsqTraced on the pacPack group read.", "Span + timer for a user group read."),
+    "esq.svc.ugrp.save": ("@EsqTraced on the pacPack group save.", "Span + timer for a user group write."),
+    "esq.svc.ugrp.delete": ("@EsqTraced on the pacPack group delete.", "Span + timer for a user group delete."),
+    "esq.svc.ugrp.member": ("@EsqTraced on the pacPack add and remove.",
+                            "Span + timer for a user added to a group or removed from it."),
 }
 
 # ---- the LOG pillar's fixed prose. One asset per deployable service: its stdout stream. ----

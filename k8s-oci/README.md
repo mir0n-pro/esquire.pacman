@@ -14,7 +14,7 @@ and cluster work. Every cloud deployment starts here.
 `oke-up.bat` / `oke-rebuild.bat` / `oke-down.bat`, the o11y launchers and the
 grafana assets here deploy the **classic** eight-program shape, and they are
 kept as its record. The cloud runs **super-compact** -- Mesnie, gateWard,
-paacMan and the BFF -- deployed from `../k8s-compact/charts` with the overlays in
+paacMan, pacPack and the BFF -- deployed from `../k8s-compact/charts` with the overlays in
 `../k8s-oci-compact/values`, by hand through `../k8s-oci-compact/oke-up.bat` or
 by the `deploy-oke` workflow. Read the cloud's settings there.
 
@@ -48,6 +48,7 @@ k8s-oci/
     keycloak.yaml
     biztree.yaml  enyman.yaml  keysmith.yaml  kcmaster.yaml
     paacman.yaml                the account service (pacman.yaml kept for pacMan)
+    pacpack.yaml                the user group service
     gateway.yaml  backend.yaml  redis.yaml
   cluster/
     letsencrypt-prod.yaml       cert-manager ClusterIssuer

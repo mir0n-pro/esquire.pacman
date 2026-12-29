@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    The audit-log SQL of the account, Postgres dialect.
+    The audit-log SQL of the account and the user group, Postgres dialect.
     The INSERT has the form every audit statement has in esquire-audit's file of the same name.
     The keep reads both files as one set.
 -->
@@ -14,6 +14,16 @@
  VALUES
    (:action, CAST(:entityId AS bigint), :kind, :name, :balance, :ccy, :status, CAST(:parentId AS bigint),
     :desc, CAST(NULLIF(:fundedDate,'') AS date), :negativeAllowed,
+    :changeNo, :crl, :req, :uid, :actionTs)
+ ON CONFLICT DO NOTHING
+    ]]></statement>
+
+    <statement key="userGroup"><![CDATA[
+ INSERT INTO esq_user_group_log
+   (usgl_action, usgl_pk, usgl_et_pk, usgl_name, usgl_org_pk, usgl_desc,
+    usgl_change_no, usgl_crl_id, usgl_req_id, usgl_uid, usgl_action_ts)
+ VALUES
+   (:action, CAST(:entityId AS bigint), :kind, :name, CAST(:parentId AS bigint), :desc,
     :changeNo, :crl, :req, :uid, :actionTs)
  ON CONFLICT DO NOTHING
     ]]></statement>

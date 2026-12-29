@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings xmlns="http://java.sun.com/xml/ns/persistence/orm"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://java.sun.com/xml/ns/persistence/orm http://java.sun.com/xml/ns/persistence/orm_2_0.xsd"
+    version="2.0">
+
+    <named-native-query name="EsqUserGroupJpa.detailGroup" result-set-mapping="EsqUserGroupJpaMapping">
+        <query>
+ SELECT usg_pk AS "pk"
+     ,usg_et_pk AS "kind"
+     ,usg_name AS "name"
+     ,usg_desc AS "desc"
+     ,usg_org_pk
+     ,usg_change_no
+ FROM esq_user_group
+ JOIN esq_entity_path ON ep_pk = usg_pk
+ WHERE usg_pk = CAST(:id AS bigint)
+ AND ep_path LIKE :rootPath || '%'
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqUserGroupJpa.detailGroupForUpdate" result-set-mapping="EsqUserGroupJpaMapping">
+        <query>
+ SELECT usg_pk AS "pk"
+     ,usg_et_pk AS "kind"
+     ,usg_name AS "name"
+     ,usg_desc AS "desc"
+     ,usg_org_pk
+     ,usg_change_no
+ FROM esq_user_group
+ JOIN esq_entity_path ON ep_pk = usg_pk
+ WHERE usg_pk = CAST(:id AS bigint)
+ AND ep_path LIKE :rootPath || '%'
+ FOR UPDATE
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqUserGroupJpa.updateGroup">
+        <query>
+ UPDATE esq_user_group
+ SET usg_name = :name
+    ,usg_desc = :desc
+    ,usg_change_no = :changeNo
+    ,usg_crl_id = :correlationId
+    ,usg_req_id = :requestId
+    ,usg_uid = :uid
+ WHERE usg_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
+    <!-- the members go with the group: ON DELETE CASCADE -->
+    <named-native-query name="EsqUserGroupJpa.deleteGroup">
+        <query>
+ DELETE FROM esq_user_group WHERE usg_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqUserGroupJpa.deleteEntityPath">
+        <query>
+ DELETE FROM esq_entity_path WHERE ep_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
+    <!-- the kind of a user who is under the group's organization. The lock is on the path of the user: a move of this
+         user waits, and then removes the new member if the user has left -->
+    <named-native-query name="EsqUserGroupJpa.candidateKindForUpdate">
+        <query>
+ SELECT usr_et_pk
+ FROM esq_user
+ JOIN esq_entity_path u ON u.ep_pk = usr_pk
+ JOIN esq_entity_path g ON g.ep_pk = CAST(:groupId AS bigint)
+ WHERE usr_pk = CAST(:userId AS bigint)
+ AND u.ep_path LIKE g.ep_path || '%'
+ FOR UPDATE OF u
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqUserGroupJpa.memberKind">
+        <query>
+ SELECT usr_et_pk FROM esq_usr_usg JOIN esq_user ON usr_pk = uu_usr_pk WHERE uu_usg_pk = CAST(:groupId AS bigint) AND uu_usr_pk = CAST(:userId AS bigint)
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqUserGroupJpa.insertMember">
+        <query>
+ INSERT INTO esq_usr_usg (uu_usr_pk, uu_usg_pk) VALUES (CAST(:userId AS bigint), CAST(:groupId AS bigint))
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqUserGroupJpa.deleteMember">
+        <query>
+ DELETE FROM esq_usr_usg WHERE uu_usg_pk = CAST(:groupId AS bigint) AND uu_usr_pk = CAST(:userId AS bigint)
+        </query>
+    </named-native-query>
+
+    <sql-result-set-mapping name="EsqUserGroupJpaMapping">
+        <entity-result entity-class="pro.mir0n.esquire.pacMan.jpa.entity.EsqUserGroupJpa">
+            <field-result name="id" column="pk"/>
+            <field-result name="kind" column="kind"/>
+            <field-result name="name" column="name"/>
+            <field-result name="desc" column="desc"/>
+            <field-result name="parentId" column="usg_org_pk"/>
+            <field-result name="changeNo" column="usg_change_no"/>
+        </entity-result>
+    </sql-result-set-mapping>
+
+    <!-- declares the entity to JPA: the service has no scan of the biz module's classes -->
+    <entity class="pro.mir0n.esquire.pacMan.jpa.entity.EsqUserGroupJpa"/>
+
+</entity-mappings>

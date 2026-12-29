@@ -2,9 +2,9 @@
 # ===========================================================================
 # Esquire pacman -- build + push the SUPER-COMPACT app images to GHCR for OKE.
 #
-# SIX images, OKE runs super-compact and nothing else:
+# SEVEN images, OKE runs super-compact and nothing else:
 #   mesnie, gateward                  the domain on top of the services2 image esquire.<svc>-mock
-#   pacman, paacman, blinky-postern   the domain services, built here
+#   pacman, paacman, pacpack, blinky-postern   the domain services, built here
 #   backend                           the BFF with the SPA, built from explorer2
 # postgres, keycloak and activemq are not built here: services2 publishes them, and deploy-oke.sh takes
 # them at esquire.version.
@@ -55,7 +55,7 @@ done
 
 # --- Java build: every jar the Dockerfiles COPY. The tests ran in CI, on the PR. ---
 echo "=== mvn package -DskipTests ==="
-mvn -B -ntp -f "${PACMAN}/pom.xml" clean package -DskipTests -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
+mvn -B -ntp -f "${PACMAN}/pom.xml" clean package -DskipTests -pl pacMan.lib,pacMan,paacMan,pacPack,blinkyPostern -am
 
 bx() {  # image  context  dockerfile  [buildx args...]
   local image="$1" context="$2" dockerfile="$3"; shift 3
@@ -77,6 +77,7 @@ native gateward
 
 bx esquire.pacman         "${PACMAN}/pacMan"        "${PACMAN}/pacMan/Dockerfile"
 bx esquire.paacman        "${PACMAN}/paacMan"       "${PACMAN}/paacMan/Dockerfile"
+bx esquire.pacpack        "${PACMAN}/pacPack"       "${PACMAN}/pacPack/Dockerfile"
 bx esquire.blinky-postern "${PACMAN}/blinkyPostern" "${PACMAN}/blinkyPostern/Dockerfile"
 
 # backend / BFF -- multi-stage; context = explorer2/ so it reaches backend/ + frontend/

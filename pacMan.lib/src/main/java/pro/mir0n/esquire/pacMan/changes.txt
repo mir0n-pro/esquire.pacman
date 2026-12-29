@@ -1,5 +1,27 @@
 Esquire pacMan.lib library
 
+12/28/2026 mir0n  v2.0.7 -- T5: the user group can be changed
+PacBiz
+  - v2.0.7 -- the user group is created: entity, row, insert and audit key userGroup; deleteRestriction(): an
+    organization that still has user groups, a user who still has accounts
+PacKeepDirector
+  - v2.0.7 -- the kinds of the family ugrp too
+PacKinds
+  - v2.0.7 -- isGroup(kind), canContain(group, userKind), linkKind(kind), isUserLink(kind)
+dto.entity.EsqUserGroup  (new)
+  - v2.0.7 -- created: the user group: the name, the description and the organization
+resources/META-INF/audit/postgres.xml
+  - v2.0.7 -- the statement userGroup
+resources/META-INF/audit/oracle.xml
+  - v2.0.7 -- the statement userGroup
+resources/META-INF/biz/postgres-enyman.xml
+  - v2.0.7 -- EsqUserGroupJpa.insertGroup, EsqUserGroupJpa.countGroups and EsqAcctJpa.countAccts added
+resources/META-INF/biz/oracle-enyman.xml
+  - v2.0.7 -- EsqUserGroupJpa.insertGroup, EsqUserGroupJpa.countGroups and EsqAcctJpa.countAccts added
+resources/META-INF/domain/esq-object-kinds.xml
+  - v2.0.7 -- kind 60: Add and Remove in place of listOnly, the command delete, detailed true; an organization lists
+    kind 60; kinds 33, 35 and 37: the command delete
+
 12/28/2026 mir0n  v2.0.7 -- T4: the user group, view only
 GroupMember  (new)
   - v2.0.7 -- created: a member of a user group as the tree loads it: a shortcut under the group that leads to the

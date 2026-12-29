@@ -84,6 +84,7 @@ if /i "%TARGET%"=="mesnie"   ( set "MOD=pacMan.lib"&set "NATIVE=1" )
 if /i "%TARGET%"=="gateward" ( set "MOD=pacMan.lib"&set "NATIVE=1" )
 if /i "%TARGET%"=="pacman"   set "MOD=pacMan"
 if /i "%TARGET%"=="paacman"  set "MOD=paacMan"
+if /i "%TARGET%"=="pacpack"  set "MOD=pacPack"
 if /i "%TARGET%"=="aukeep"   ( set "MOD=pacMan.lib"&set "NATIVE=1" )
 if /i "%TARGET%"=="blinky-postern" set "MOD=blinkyPostern"
 if defined MOD (
@@ -113,7 +114,7 @@ goto end
 :target_all
 echo [mvn] building pacMan.lib and the domain services...
 pushd ..
-call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,blinkyPostern -am
+call mvn -q -DskipTests clean package -pl pacMan.lib,pacMan,paacMan,pacPack,blinkyPostern -am
 if errorlevel 1 ( popd & echo mvn failed & exit /b 1 )
 popd
 set "SVC=mesnie"   & call :build_native

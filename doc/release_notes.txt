@@ -1,6 +1,20 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.7-2612.2822  v2.0.7 -- T5: pacPack, the service of the user groups
+    :Feature:     a new service, pacPack: it saves and deletes a user group, adds users to it and removes them
+    :Feature:     a user group is created under an organization
+    :Feature:     an organization with user groups, and a user with accounts, cannot be deleted: the answer says why
+    :Feature:     the changes of a user group are in the audit log
+    :Config:      pacPack is in every deployment: docker, local Kubernetes, and OKE
+    :Config:      the gateway sends the commands of the user groups to pacPack, and the commands of the accounts to
+                  paacMan
+    :Config:      pacPack is in the metrics, the traces, the logs, and the Grafana boards of the services and the logs;
+                  o11y-test drives it
+    :Doc:         README.md
+    Components:   pacMan.lib,
+                  pacPack
+
 v2.0.7-2612.2800  v2.0.7 -- T4: the user group, view only
     :Feature:     a new entity, the user group: it is under an organization and lists its users as shortcuts
     :Feature:     a user who leaves the organization of a group leaves the group
