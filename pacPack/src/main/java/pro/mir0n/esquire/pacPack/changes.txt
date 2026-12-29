@@ -1,5 +1,18 @@
 Esquire pacPack Microservice
 
+12/29/2026 mir0n  v2.0.7 -- T5: the user groups over the bus; add and remove on /esq-ugrp
+PacPackApplication
+  - v2.0.7 -- bizBus(): a server of the biz bus for the user groups; the bus key biz
+controller.PacPackController
+  - v2.0.7 -- /esq-ugrp takes add and remove, with the user in the body
+messaging.BizRequestHandler  (new)
+  - v2.0.7 -- created: the commands of the user group over the biz bus: esq-cmd, esq-cmd-save, esq-cmd-del and
+    esq-ugrp
+service.IPacPackService
+  - v2.0.7 -- esquireCommandMember() adds or removes a user by the command; the delete is for groups only
+service.impl.PacPackService
+  - v2.0.7 -- esquireCommandMember() adds or removes a user by the command; the delete is for groups only
+
 12/28/2026 mir0n  v2.0.7 -- T5: the service of the user groups
 pacPack  (new project, esquire-pac-pack)
   - v2.0.7 -- the user group over HTTP: read, save, delete, add a user, remove a user

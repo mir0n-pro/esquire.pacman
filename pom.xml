@@ -50,7 +50,7 @@
 
         <!-- the products pacMan sits on: Esquire's common library and Herald's keep -->
         <esquire.version>2.0.7</esquire.version>
-        <herald.version>2.0.2</herald.version>
+        <herald.version>2.0.3</herald.version>
 
         <!-- library versions -->
         <lombok.version>1.18.38</lombok.version>

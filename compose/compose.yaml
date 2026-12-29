@@ -631,6 +631,14 @@ services:
       - ENTITY_BROADCAST_SEND_RETRY=true
       - ENTITY_BROADCAST_SEND_RETRY_BACKOFF_SEC=1,2,5,5
       - ENTITY_BROADCAST_SEND_RETRY_MAX_ATTEMPTS=0
+      # the biz request-response bus (SERVER), optional: XRodDisabled = off, only REST; XRodRR = on, and REST still works.
+      # The gateway sends the group commands over the bus with GW_GROUP_SERVICE=pacpack-bus: switch both together.
+      - BIZ_ROD_CLASS=${BIZ_ROD_CLASS:-XRodDisabled}
+      - RR_BUS_ID=esquire.rr
+      - BIZ_SLOT_ID=biz
+      - BIZ_REQUEST_POOL_SIZE=${BIZ_REQUEST_POOL_SIZE:-4}
+      - BIZ_POOL_MODE=${BIZ_POOL_MODE:-platform}
+      - BIZ_REQUEST_CONCURRENCY=${BIZ_REQUEST_CONCURRENCY:-1}
       # v1.2.10 worker-pool mode (platform | virtual | virtual-per-task; default platform -- UNVALIDATED, see HA doc 5.5)
       - ESQ_VIRTUAL_THREADS=${ESQ_VIRTUAL_THREADS:-false}
       # v1.2.8 audit logging (x-rod). pacPack owns user group UPDATE / DELETE -> esq_user_group_log.
@@ -903,6 +911,8 @@ services:
       - PACMAN_HOST=pacman
       # the service the biz routes go to: paacman (over the biz bus) or pacman (HTTP)
       - GW_BIZ_SERVICE=${GW_BIZ_SERVICE:-paacman}
+      # the service the group routes go to: pacpack (HTTP) or pacpack-bus (over the biz bus, needs BIZ_ROD_CLASS=XRodRR)
+      - GW_GROUP_SERVICE=${GW_GROUP_SERVICE:-pacpack}
       # the topology mount below
       - TOPOLOGY_IMPORT=optional:file:/etc/esquire-topology/topology.yml
       - RR_BUS_ID=esquire.rr

@@ -1,6 +1,18 @@
 Esquire pacMan 2.0
 Esquire pacMan -- pacMan.lib
 
+v2.0.7-2612.2915  v2.0.7 -- T5: pacPack can work over the message bus
+    :Feature:     pacPack can take its commands from the request/response bus, next to paacMan; HTTP is the default
+    :Feature:     paacMan takes only the commands of the accounts from the bus
+    :Feature:     adding a user to a group and removing one are both commands of the group, on /esq-ugrp
+    :Config:      BIZ_ROD_CLASS in pacPack and GW_GROUP_SERVICE in the gateway turn the bus on, in docker and on
+                  Kubernetes; the compact deployments have HTTP only
+    :Config:      the keep-alive is on for the entity bus
+    :Doc:         README.md
+    Components:   pacMan.lib,
+                  paacMan,
+                  pacPack
+
 v2.0.7-2612.2822  v2.0.7 -- T5: pacPack, the service of the user groups
     :Feature:     a new service, pacPack: it saves and deletes a user group, adds users to it and removes them
     :Feature:     a user group is created under an organization

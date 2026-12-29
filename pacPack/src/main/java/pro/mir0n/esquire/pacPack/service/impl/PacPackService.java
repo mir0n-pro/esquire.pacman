@@ -9,6 +9,7 @@
  * 12/28/2026 mir0n  v2.0.7 -- created: every command checks the root path of the caller and the permission on the
  *                   group; the add and the remove of a user lock the row of the group; the tree is told after the
  *                   commit
+ * 12/29/2026 mir0n  v2.0.7 -- esquireCommandMember() adds or removes a user by the command; the delete is for groups only
  */
 
 package pro.mir0n.esquire.pacPack.service.impl;
@@ -26,6 +27,7 @@ import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.dto.access.EsqPermission;
 import pro.mir0n.esquire.backend.error.GenericRuntimeException;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
+import pro.mir0n.esquire.backend.error.InvalidValueException;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
 import pro.mir0n.esquire.backend.o11y.EsqTraced;
 import pro.mir0n.esquire.backend.service.RequestContextUtils;
@@ -105,19 +107,15 @@ public class PacPackService implements IPacPackService {
         String rootPath = RequestContextUtils.getRootPath();
         devLog.debug("srvc: esquireCommandDelete: kind:{}, id:{}, cmd:{}, rootPath:{}", kind, id, cmd, rootPath);
 
-        if (PacKinds.isUserLink(kind)) {
-            deleteMember(kind, id, rootPath, requestId, correlationId);
-        } else {
-            EsqObjectKind eek = groupKind("esquireCommandDelete", kind);
-            requirePermission(eek, EsqRolesStorage.AdminCmd.DELETE, "delete");
+        EsqObjectKind eek = groupKind("esquireCommandDelete", kind);
+        requirePermission(eek, EsqRolesStorage.AdminCmd.DELETE, "delete");
 
-            Long changeNo = transactionTemplate.execute(status -> {
-                em.setFlushMode(FlushModeType.COMMIT);
-                return deleteGroup(eek, id, rootPath);
-            });
+        Long changeNo = transactionTemplate.execute(status -> {
+            em.setFlushMode(FlushModeType.COMMIT);
+            return deleteGroup(eek, id, rootPath);
+        });
 
-            publishDelete(kind, id, requestId, correlationId, changeNo);
-        }
+        publishDelete(kind, id, requestId, correlationId, changeNo);
         devLog.debug("srvc: esquireCommandDelete(2): kind:{}, id:{}", kind, id);
     }
 
@@ -133,34 +131,47 @@ public class PacPackService implements IPacPackService {
     }
 
     @Override
-    @EsqTraced(name = "esq.svc.ugrp.member", label = "add a user to a group")
-    public void esquireCommandMember(int kind, String id, String cmd, String userId) {
+    @EsqTraced(name = "esq.svc.ugrp.member", label = "add or remove a user of a group")
+    public void esquireCommandMember(int kind, String id, String cmd, Map<String, Object> fields) {
         String correlationId = RequestContextUtils.getCorrelationId();
         String requestId = RequestContextUtils.requireRequestId();
         String rootPath = RequestContextUtils.getRootPath();
-        devLog.debug("srvc: esquireCommandMember: kind:{}, id:{}, cmd:{}, userId:{}, rootPath:{}", kind, id, cmd, userId, rootPath);
+        devLog.debug("srvc: esquireCommandMember: kind:{}, id:{}, cmd:{}, fields:{}, rootPath:{}", kind, id, cmd, fields, rootPath);
 
         EsqObjectKind eek = groupKind("esquireCommandMember", kind);
         requirePermission(eek, EsqRolesStorage.AdminCmd.UPDATE, "modify");
 
-        if (!CMD_ADD.equals(cmd)) {
+        boolean add = CMD_ADD.equals(cmd);
+        if (!add && !CMD_REMOVE.equals(cmd)) {
             throw new ResourceNotFoundException("esquireCommandMember", "cmd", cmd);
         }
+        Object userValue = fields.get(FIELD_USER_ID);
+        if (userValue == null) {
+            throw new InvalidValueException("value is required", FIELD_USER_ID, "User", "");
+        }
+        String userId = userValue.toString();
         Integer userKind = transactionTemplate.execute(status -> {
             em.setFlushMode(FlushModeType.COMMIT);
             //xxx: the lock on the group keeps the check and the write of a member together: two commands on one group
             // go one after the other
             requireGroup("esquireCommandMember", eek, id, groupRepository.detailGroupForUpdate(id, rootPath));
-            return addMember(eek, id, userId);
+            Integer ret;
+            if (add) {
+                ret = addMember(eek, id, userId);
+            } else {
+                ret = deleteMember(id, userId);
+            }
+            return ret;
         });
-        publishMember(BusConstants.EVENT_CREATE, id, userId, PacKinds.linkKind(userKind), requestId, correlationId);
+        publishMember(add ? BusConstants.EVENT_CREATE : BusConstants.EVENT_DELETE, id, userId,
+                PacKinds.linkKind(userKind), requestId, correlationId);
         devLog.debug("srvc: esquireCommandMember(2): kind:{}, id:{}, cmd:{}, userId:{}", kind, id, cmd, userId);
     }
 
     private Integer addMember(EsqObjectKind group, String groupId, String userId) {
         Integer ret = groupRepository.candidateKindForUpdate(groupId, userId);
         if (ret == null) {
-            throw new ResourceNotFoundException("user under the organization of the group", "usr_id", userId);
+            throw new ResourceNotFoundException("user under the organization of the group", FIELD_USER_ID, userId);
         }
         if (!PacKinds.canContain(group, ret)) {
             throw new GenericRuntimeException(group.getTitle() + " cannot contain "
@@ -173,28 +184,13 @@ public class PacPackService implements IPacPackService {
         return ret;
     }
 
-    //xxx: the id of a shortcut is <group id>~<user id>; to take a user out is to modify the group
-    private void deleteMember(int linkKind, String linkId, String rootPath, String requestId, String correlationId) {
-        int separator = linkId.indexOf(EsqConstants.SHORTCUT_SEPARATOR);
-        if (separator < 1) {
-            throw new ResourceNotFoundException("user in the group", "kind, id", linkKind + "," + linkId);
+    private Integer deleteMember(String groupId, String userId) {
+        Integer ret = groupRepository.memberKind(groupId, userId);
+        if (ret == null) {
+            throw new ResourceNotFoundException("user in the group", FIELD_USER_ID, userId);
         }
-        String groupId = linkId.substring(0, separator);
-        String userId = linkId.substring(separator + 1);
-        transactionTemplate.executeWithoutResult(status -> {
-            em.setFlushMode(FlushModeType.COMMIT);
-            EsqUserGroupJpa group = groupRepository.detailGroupForUpdate(groupId, rootPath);
-            if (group == null) {
-                throw new ResourceNotFoundException("user in the group", "kind, id", linkKind + "," + linkId);
-            }
-            requirePermission(groupKind("deleteMember", group.getKind()), EsqRolesStorage.AdminCmd.UPDATE, "modify");
-            Integer userKind = groupRepository.memberKind(groupId, userId);
-            if (userKind == null || PacKinds.linkKind(userKind) != linkKind) {
-                throw new ResourceNotFoundException("user in the group", "kind, id", linkKind + "," + linkId);
-            }
-            groupRepository.deleteMember(groupId, userId);
-        });
-        publishMember(BusConstants.EVENT_DELETE, groupId, userId, linkKind, requestId, correlationId);
+        groupRepository.deleteMember(groupId, userId);
+        return ret;
     }
 
     private EsqUserGroupJpa saveGroup(EsqObjectKind kind, String id, Map<String, Object> fields, String rootPath,

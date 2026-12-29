@@ -113,6 +113,9 @@ herald:
       slot-id: ${BIZ_SLOT_ID:biz}
       role: SERVER
       x-rod:
+        # OFF for a server: the slot has several servers, and one of them takes each TestRequest. A server that gets
+        # none would read DOWN while it is fine. The connection still reports a lost broker.
+        alive: false
         receiver-pool:
           size: ${BIZ_REQUEST_POOL_SIZE:4}
           mode: ${BIZ_POOL_MODE:platform}   # platform | virtual | virtual-per-task

@@ -7,6 +7,7 @@
  *
  *  History:
  * 12/10/2026 mir0n  v2.0.5 -- created: BIZ_OP_ACCT, BIZ_OP_CMD, BIZ_OP_CMD_SAVE, BIZ_OP_CMD_DEL (from EsqConstants)
+ * 12/29/2026 mir0n  v2.0.7 -- BIZ_OP_UGRP
  */
 
 package pro.mir0n.esquire.pacMan;
@@ -21,6 +22,7 @@ public final class PacManConstants {
     public static final String BIZ_OP_CMD      = "esq-cmd";
     public static final String BIZ_OP_CMD_SAVE = "esq-cmd-save";
     public static final String BIZ_OP_CMD_DEL  = "esq-cmd-del";
+    public static final String BIZ_OP_UGRP     = "esq-ugrp";
 
     private PacManConstants() {
     }

@@ -54,6 +54,16 @@ entity:
   sendRetryBackoff: "1,2,5,5"
   sendRetryMaxAttempts: "0"
 
+# biz-bus ref: pacPack is a SERVER of the biz request-response bus, optional. XRodDisabled = off, only REST; XRodRR = on,
+# and REST still works. The gateway sends the group commands there with backends.groupService: pacpack-bus: switch both.
+biz:
+  rodClass: XRodDisabled          # BIZ_ROD_CLASS (XRodDisabled | XRodRR)
+  busId: esquire.rr
+  slotId: biz
+  requestPoolSize: "4"
+  poolMode: "platform"            # BIZ_POOL_MODE (platform | virtual | virtual-per-task)
+  requestConcurrency: "1"
+
 # audit: default k8s sink = (c) over the bus (ActiveMQ); esquire-aukeep drains it to the *_log tables.
 # Switch to in-process (b) with busId=audit-b (the datasource block below is the *_log datastore).
 audit:

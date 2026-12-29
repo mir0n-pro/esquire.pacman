@@ -39,6 +39,9 @@ backends:
   # the service the biz routes go to (GW_BIZ_SERVICE): empty = the gateway's default
   # (paacman, over the biz bus); pacman = over HTTP
   bizService: ""
+  # the service the group routes go to (GW_GROUP_SERVICE): empty = the gateway's default (pacpack, over HTTP);
+  # pacpack-bus = over the biz bus, needs biz.rodClass: XRodRR in esquire-pacpack
+  groupService: ""
   keysmithHost: esquire-keysmith-keysmith
   keysmithPort: 3002
 

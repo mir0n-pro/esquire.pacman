@@ -354,37 +354,6 @@ spring:
                   basedOnPreviousValue: false
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
             - RewritePath=/(?<segment>.*), /$\{segment}
-        - id: ugrp-link-del-route
-          uri: ${esq.gateway.biz.services.${esq.gateway.biz.group-service}}
-          predicates:
-            - Path=/esq-cmd-del
-            - Method=POST
-            # the shortcuts to users: only a group holds them
-            - Query=kind, 33|35|37
-          metadata:
-            allowedMethods:
-              - POST
-          filters:
-            - name: CircuitBreaker
-              args:
-                name: ugrp-cb
-            - name: Retry
-              args:
-                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
-                # provably never landed). Empty series + ConnectException-only means
-                # a response-timeout / 5xx / reset never resends the POST.
-                retries: ${esq.gateway.resilience.retry.write.attempts}
-                methods: POST
-                series: []
-                exceptions:
-                  - java.net.ConnectException
-                backoff:
-                  firstBackoff: 50ms
-                  maxBackoff: 200ms
-                  factor: 2
-                  basedOnPreviousValue: false
-            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
-            - RewritePath=/(?<segment>.*), /$\{segment}
         - id: ugrp-member-route
           uri: ${esq.gateway.biz.services.${esq.gateway.biz.group-service}}
           predicates:

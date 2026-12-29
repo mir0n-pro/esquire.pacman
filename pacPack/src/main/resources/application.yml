@@ -105,6 +105,31 @@ herald:
         send-retry: ${ENTITY_BROADCAST_SEND_RETRY:false}
         send-retry-backoff-sec: ${ENTITY_BROADCAST_SEND_RETRY_BACKOFF_SEC:1,2,5,5}
         send-retry-max-attempts: ${ENTITY_BROADCAST_SEND_RETRY_MAX_ATTEMPTS:0}
+  # the biz request-response bus (SERVER), optional: the group commands arrive here when the gateway sends them over the
+  # bus (GW_GROUP_SERVICE=pacpack-bus). XRodDisabled = off, only REST. XRodRR = on, and REST still works.
+  biz-bus:
+    messaging-bus:
+      bus-id: ${RR_BUS_ID:esquire.rr}
+      slot-id: ${BIZ_SLOT_ID:biz}
+      role: SERVER
+      x-rod:
+        rod-class: ${BIZ_ROD_CLASS:XRodDisabled}
+        # OFF for a server: the slot has several servers, and one of them takes each TestRequest. A server that gets
+        # none would read DOWN while it is fine. The connection still reports a lost broker.
+        alive: false
+        receiver-pool:
+          size: ${BIZ_REQUEST_POOL_SIZE:4}
+          mode: ${BIZ_POOL_MODE:platform}   # platform | virtual | virtual-per-task
+        concurrency: ${BIZ_REQUEST_CONCURRENCY:1}
+        publisher-pool:
+          size: ${BIZ_RESPONSE_PUBLISHER_POOL_SIZE:0}
+          mode: ${BIZ_RESPONSE_PUBLISHER_POOL_MODE:platform}
+        # A held send must give up before the shortest route limit (10 s): 1+2+5 = 8 s, then
+        # the command is dropped and the client gets its 504. Never 0 attempts here -- 0 holds until the broker
+        # returns, which turns a fast 503 into a slow 504.
+        send-retry: ${BIZ_SEND_RETRY:false}
+        send-retry-backoff-sec: ${BIZ_SEND_RETRY_BACKOFF_SEC:1,2,5}
+        send-retry-max-attempts: ${BIZ_SEND_RETRY_MAX_ATTEMPTS:3}
 logging:
   level:
     root: ${LOG_LEVEL_ROOT:ERROR}

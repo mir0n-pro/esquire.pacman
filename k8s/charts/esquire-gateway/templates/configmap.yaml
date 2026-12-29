@@ -28,6 +28,9 @@ data:
   {{- if .Values.backends.bizService }}
   GW_BIZ_SERVICE:       {{ .Values.backends.bizService | quote }}
   {{- end }}
+  {{- if .Values.backends.groupService }}
+  GW_GROUP_SERVICE:     {{ .Values.backends.groupService | quote }}
+  {{- end }}
   TOPOLOGY_IMPORT:      {{ .Values.topologyImport | quote }}
   RR_BUS_ID:            {{ .Values.biz.busId | quote }}
   BIZ_SLOT_ID:          {{ .Values.biz.slotId | quote }}

@@ -13,6 +13,7 @@
  * 12/10/2026 mir0n  v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity
  * 12/13/2026 mir0n  v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners;
  *                   pro.mir0n.esquire.pacMan.jpa.entity out of @EntityScan
+ * 12/29/2026 mir0n  v2.0.7 -- bizBus() takes only the account kinds from the slot
  */
 
 package pro.mir0n.esquire.paacMan;
@@ -30,6 +31,7 @@ import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
 import pro.mir0n.esquire.backend.messaging.BusServerAdapter;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
 import pro.mir0n.esquire.common.EsqConstants;
+import pro.mir0n.esquire.pacMan.PacKinds;
 import pro.mir0n.esquire.pacMan.PacManApplication;
 import pro.mir0n.esquire.paacMan.messaging.BizRequestHandler;
 import pro.mir0n.esquire.pacMan.controller.PacManController;
@@ -74,10 +76,10 @@ public class PaacManApplication {
         app.run(args);
     }
 
-    /** The biz bus in the SERVER role: its requests go to the handler, its answers back out the same rod. */
+    /** The biz bus in the SERVER role, for the account kinds: its requests go to the handler, its answers back out the same rod. */
     @Bean(initMethod = "start")
     public BusServerAdapter bizBus(BizRequestHandler handler) {
-        return new BusServerAdapter(EsqConstants.BUS_KEY_BIZ, handler);
+        return new BusServerAdapter(EsqConstants.BUS_KEY_BIZ, handler, PacKinds.kindsOf(PacKinds.ACCT));
     }
 
     /** pacMan's bus lifecycle, with the biz bus added. */

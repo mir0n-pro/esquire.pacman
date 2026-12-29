@@ -8,6 +8,7 @@
  *  History:
  * 12/28/2026 mir0n  v2.0.7 -- created: the service of the user groups: the buses entity and audit, the biz module
  *                   PacBiz
+ * 12/29/2026 mir0n  v2.0.7 -- bizBus(): a server of the biz bus for the user groups; the bus key biz
  */
 
 package pro.mir0n.esquire.pacPack;
@@ -24,15 +25,19 @@ import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.core.Ordered;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
 import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
+import pro.mir0n.esquire.backend.messaging.BusServerAdapter;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
 import pro.mir0n.esquire.backend.storage.roles.JpaRolesRepository;
 import pro.mir0n.esquire.common.EsqConstants;
+import pro.mir0n.esquire.pacMan.PacKinds;
+import pro.mir0n.esquire.pacPack.messaging.BizRequestHandler;
 import pro.mir0n.messaging.BusHealthIndicator;
 import pro.mir0n.messaging.MessagingBus;
 
@@ -62,6 +67,12 @@ public class PacPackApplication {
         app.addListeners(new MessagingBusLifecycleRegistrar());
 
         app.run(args);
+    }
+
+    /** The biz bus in the SERVER role, for the user groups. Off by default: its rod is XRodDisabled then. */
+    @Bean(initMethod = "start")
+    public BusServerAdapter bizBus(BizRequestHandler handler) {
+        return new BusServerAdapter(EsqConstants.BUS_KEY_BIZ, handler, PacKinds.kindsOf(PacKinds.GROUP));
     }
 
     public static class PacPackApplicationStartingListener implements ApplicationListener<ApplicationStartingEvent> {
@@ -110,7 +121,8 @@ public class PacPackApplication {
         public void onApplicationEvent(ApplicationEvent event) {
             MessagingBus bus = MessagingBus.getInstance();
             if (event instanceof ApplicationEnvironmentPreparedEvent e) {
-                bus.init(e.getEnvironment(), new String[]{EsqConstants.BUS_KEY_ENTITY, EsqConstants.BUS_KEY_AUDIT});
+                bus.init(e.getEnvironment(), new String[]{EsqConstants.BUS_KEY_ENTITY, EsqConstants.BUS_KEY_AUDIT,
+                        EsqConstants.BUS_KEY_BIZ});
                 devLog.debug("MessagingBus initiated (rods built, paused)");
             } else if (event instanceof ApplicationReadyEvent e) {
                 bus.start();                             // run them -- traffic flows only from here

@@ -19,7 +19,7 @@ The example is small on purpose. It is not an accounting product.
 | [pacMan.lib](pacMan.lib) | The library the Esquire services load: the account and the user group, their queries, and their audit |
 | [pacMan](pacMan) | The account service over HTTP |
 | [paacMan](paacMan) | The same account service over the message bus |
-| [pacPack](pacPack) | The service of the user groups, over HTTP |
+| [pacPack](pacPack) | The service of the user groups, over HTTP; over the message bus as an option |
 | [blinkyPostern](blinkyPostern) | The gate of the blinky application: money commands over a WebSocket |
 | [blinky](blinky) | The blinky application: a Java client of that socket, and its command line |
 | [hauberk](hauberk) | The load tests, with the accounts |

@@ -22,7 +22,6 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 import pro.mir0n.esquire.backend.biz.BizLogic;
@@ -54,7 +53,6 @@ import pro.mir0n.messaging.bridge.ICommitBridge;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -64,7 +62,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -296,7 +293,7 @@ class PacPackServiceTest {
         when(groupRepository.candidateKindForUpdate("20", "10")).thenReturn(34);
         when(groupRepository.memberKind("20", "10")).thenReturn(null);
 
-        service.esquireCommandMember(KIND_GROUP, "20", "add", "10");
+        service.esquireCommandMember(KIND_GROUP, "20", "add", Map.of("usr_id", "10"));
 
         verify(groupRepository).insertMember("20", "10");
         verify(broadcastPublisher).publish(35, "20~10", BusConstants.EVENT_CREATE, "req-test", null,
@@ -313,11 +310,11 @@ class PacPackServiceTest {
         when(groupRepository.candidateKindForUpdate("20", "15")).thenReturn(null);
         when(groupRepository.memberKind("20", "8")).thenReturn(36);
 
-        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", "15"))
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", Map.of("usr_id", "15")))
                 .isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", "4"))
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", Map.of("usr_id", "4")))
                 .hasMessageStartingWith("User Group cannot contain ");
-        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", "8"))
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", Map.of("usr_id", "8")))
                 .hasMessage("The user is already in the group");
         verify(groupRepository, never()).insertMember(any(), any());
     }
@@ -334,9 +331,9 @@ class PacPackServiceTest {
         when(groupRepository.candidateKindForUpdate("20", "9")).thenReturn(32);
         when(groupRepository.memberKind("20", "8")).thenReturn(null);
 
-        service.esquireCommandMember(KIND_MERCHANTS, "20", "add", "8");
+        service.esquireCommandMember(KIND_MERCHANTS, "20", "add", Map.of("usr_id", "8"));
         for (String userId : new String[]{"10", "9"}) {
-            assertThatThrownBy(() -> service.esquireCommandMember(KIND_MERCHANTS, "20", "add", userId))
+            assertThatThrownBy(() -> service.esquireCommandMember(KIND_MERCHANTS, "20", "add", Map.of("usr_id", userId)))
                     .hasMessageStartingWith("Merchant Group cannot contain ");
         }
         verify(groupRepository).insertMember("20", "8");
@@ -359,20 +356,20 @@ class PacPackServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> service.esquireCommandDelete(KIND_GROUP, "20", "delete"))
                 .isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", "10"))
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", Map.of("usr_id", "10")))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(groupRepository, never()).insertMember(any(), any());
         verifyNoInteractions(broadcastPublisher, audit);
     }
 
     @Test
-    @DisplayName("delete of a shortcut: the member row goes, the group and the user stay, and the tree drops one shortcut")
-    void deleteShortcut() {
-        inVoidTransaction();
+    @DisplayName("remove: the member row goes, the group and the user stay, and the tree drops one shortcut")
+    void removeMember() {
+        inTransaction();
         when(groupRepository.detailGroupForUpdate("20", ROOT)).thenReturn(group());
         when(groupRepository.memberKind("20", "8")).thenReturn(36);
 
-        service.esquireCommandDelete(37, "20~8", "delete");
+        service.esquireCommandMember(KIND_GROUP, "20", "remove", Map.of("usr_id", "8"));
 
         verify(groupRepository).deleteMember("20", "8");
         verify(groupRepository, never()).deleteGroup(any());
@@ -383,50 +380,42 @@ class PacPackServiceTest {
     }
 
     @Test
-    @DisplayName("delete of a shortcut: not found for the id of the user, another group, a user not in it, and the wrong kind")
-    void deleteShortcut_notFound() {
-        inVoidTransaction();
+    @DisplayName("remove: not found for another group and for a user not in it; a shortcut kind is not a group to delete")
+    void removeMember_notFound() {
+        inTransaction();
         when(groupRepository.detailGroupForUpdate("20", ROOT)).thenReturn(group());
-        when(groupRepository.memberKind("20", "8")).thenReturn(36);
         when(groupRepository.memberKind("20", "10")).thenReturn(null);
         when(groupRepository.detailGroupForUpdate("21", ROOT)).thenReturn(null);
 
-        for (String id : new String[]{"8", "~8", "21~8", "20~10"}) {
-            assertThatThrownBy(() -> service.esquireCommandDelete(37, id, "delete"))
-                    .as(id).isInstanceOf(ResourceNotFoundException.class);
-        }
-        assertThatThrownBy(() -> service.esquireCommandDelete(35, "20~8", "delete"))
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "21", "remove", Map.of("usr_id", "8")))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "remove", Map.of("usr_id", "10")))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.esquireCommandDelete(37, "20~8", "delete"))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(groupRepository, never()).deleteMember(any(), any());
         verifyNoInteractions(broadcastPublisher, audit);
     }
 
     @Test
-    @DisplayName("add, and delete of a shortcut: refused without the permission; add for an unknown group or another command too")
+    @DisplayName("add and remove: refused without the permission, for an unknown group, and without a user; another command too")
     void member_refused() {
         inTransaction();
-        inVoidTransaction();
-        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", "10"))
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", Map.of()))
+                .isInstanceOf(InvalidValueException.class);
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", Map.of("usr_id", "10")))
                 .isInstanceOf(ResourceNotFoundException.class);
-        for (String cmd : new String[]{"swap", "remove"}) {
-            assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", cmd, "10"))
+        for (String cmd : new String[]{"swap", "delete"}) {
+            assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", cmd, Map.of("usr_id", "10")))
                     .isInstanceOf(ResourceNotFoundException.class);
         }
-        when(groupRepository.detailGroupForUpdate("20", ROOT)).thenReturn(group());
         EsqContextHolder.set(new EsqRequestContext(null, "req-test", "99", ROOT, List.of("ROLE_OTHER")));
-        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", "10"))
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "add", Map.of("usr_id", "10")))
                 .isInstanceOf(PermissionDeniedException.class);
-        assertThatThrownBy(() -> service.esquireCommandDelete(37, "20~8", "delete"))
+        assertThatThrownBy(() -> service.esquireCommandMember(KIND_GROUP, "20", "remove", Map.of("usr_id", "8")))
                 .isInstanceOf(PermissionDeniedException.class);
         verify(groupRepository, never()).insertMember(any(), any());
         verify(groupRepository, never()).deleteMember(any(), any());
-    }
-
-    private void inVoidTransaction() {
-        doAnswer(call -> {
-            ((Consumer<TransactionStatus>) call.getArgument(0)).accept(null);
-            return null;
-        }).when(transactionTemplate).executeWithoutResult(any());
     }
 
     private void inTransaction() {

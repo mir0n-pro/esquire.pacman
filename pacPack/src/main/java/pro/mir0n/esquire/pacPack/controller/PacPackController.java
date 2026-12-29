@@ -7,6 +7,7 @@
  *
  *  History:
  * 12/28/2026 mir0n  v2.0.7 -- created: GET /esq-cmd, POST /esq-cmd-save, /esq-cmd-del and /esq-ugrp
+ * 12/29/2026 mir0n  v2.0.7 -- /esq-ugrp takes add and remove, with the user in the body
  */
 
 package pro.mir0n.esquire.pacPack.controller;
@@ -98,7 +99,7 @@ public class PacPackController {
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "Add a user to a group")
+    @Operation(summary = "Add a user to a group, or remove one")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "HTTP Status OK"),
             @ApiResponse(responseCode = "400", description = "HTTP Status Bad Request",
@@ -112,13 +113,13 @@ public class PacPackController {
            @RequestParam(name = "kind", required = true) Integer kind,
            @Parameter(description = "Entity id of the group")
            @RequestParam(name = "id", required = true) String id,
-           @Parameter(description = "Command code: 'add'")
+           @Parameter(description = "Command code: 'add' or 'remove'")
            @RequestParam(name = "cmd", required = true) String cmd,
-           @Parameter(description = "Entity id of the user")
-           @RequestParam(name = "usr_id", required = true) String userId
+           @Parameter(description = "The user: 'usr_id'")
+           @RequestBody Map<String, Object> fields
     ) {
-        iPacPackService.esquireCommandMember(kind, id, cmd, userId);
-        devLog.debug("esquireCommandMember: kind:{}, id:{}, cmd:{}, userId:{}", kind, id, cmd, userId);
+        iPacPackService.esquireCommandMember(kind, id, cmd, fields);
+        devLog.debug("esquireCommandMember: kind:{}, id:{}, cmd:{}, fields:{}", kind, id, cmd, fields);
         return ResponseEntity.ok().build();
     }
 

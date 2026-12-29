@@ -1,5 +1,11 @@
 Esquire pacMan.lib library
 
+12/29/2026 mir0n  v2.0.7 -- T5: the user groups over the bus
+PacKinds
+  - v2.0.7 -- kindsOf(family); isUserLink(kind) removed
+PacManConstants
+  - v2.0.7 -- BIZ_OP_UGRP
+
 12/28/2026 mir0n  v2.0.7 -- T5: the user group can be changed
 PacBiz
   - v2.0.7 -- the user group is created: entity, row, insert and audit key userGroup; deleteRestriction(): an
